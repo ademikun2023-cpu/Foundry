@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import Image from "next/image";
 import type { Session } from "@supabase/supabase-js";
 import {
   ArrowDownToLine,
@@ -14,12 +15,16 @@ import {
   FolderHeart,
   Globe,
   LayoutGrid,
+  Layers3 as Layers3Icon,
   LoaderCircle,
   LogOut,
   Menu,
   Plus,
   Search,
   Settings2,
+  Store,
+  Telescope,
+  ScanLine,
   ShieldCheck,
   Sparkles,
   X,
@@ -62,7 +67,11 @@ const demoKey = "foundry.sample.v1";
 export default function Workspace() {
   const params = useSearchParams();
   const [view, setView] = useState<View>(
-    params.get("view") === "settings" ? "settings" : "discover",
+    ["discover", "prospects", "pipeline", "settings"].includes(
+      params.get("view") || "",
+    )
+      ? (params.get("view") as View)
+      : "discover",
   );
   const [session, setSession] = useState<Session | null>(null),
     [loading, setLoading] = useState(true),
@@ -469,7 +478,9 @@ export default function Workspace() {
           </button>
         </div>
         <div className="workspace-label">
-          <span className="workspace-avatar">F</span>
+          <span className="workspace-avatar">
+            <Layers3Icon />
+          </span>
           <div>
             <strong>{demo ? "Sample workspace" : "Your workspace"}</strong>
             <span>Local lead intelligence</span>
@@ -481,6 +492,7 @@ export default function Workspace() {
             <button
               key={n.key}
               className={view === n.key ? "active" : ""}
+              aria-current={view === n.key ? "page" : undefined}
               onClick={() => nav(n.key)}
             >
               <n.icon size={18} />
@@ -493,7 +505,17 @@ export default function Workspace() {
         </nav>
         <div className="sidebar-bottom">
           <div className="sidebar-tip">
-            <Sparkles size={18} />
+            <Image
+              className="sidebar-photo"
+              src="/images/neighborhood-cafe.webp"
+              alt=""
+              width={400}
+              height={160}
+              sizes="240px"
+            />
+            <span className="sidebar-tip-icon">
+              <Telescope size={19} />
+            </span>
             <strong>A sharper first conversation.</strong>
             <p>
               Lead with a finding. Back it with evidence. Make the next step
@@ -505,7 +527,7 @@ export default function Workspace() {
                 setDirect(true);
               }}
             >
-              Audit a website <ArrowRight size={14} />
+              Audit a website <ScanLine size={15} />
             </button>
           </div>
           <div className="account-row">
@@ -563,7 +585,7 @@ export default function Workspace() {
             {demo ? "Sample data" : "Live workspace"}
             {demo && (
               <a href="/login" className="btn small">
-                Sign in <ArrowRight size={13} />
+                Sign in
               </a>
             )}
           </div>
@@ -583,9 +605,7 @@ export default function Workspace() {
                     <strong>Take a look around.</strong> These businesses and
                     measurements are fictional. Changes stay in this browser.
                   </span>
-                  <a href="/login?mode=signup">
-                    Run your first free audit <ArrowRight size={14} />
-                  </a>
+                  <a href="/login?mode=signup">Run your first free audit</a>
                 </div>
               )}
               {error && (
@@ -642,7 +662,7 @@ export default function Workspace() {
                     }}
                   >
                     Run your first audit
-                    <ArrowRight size={16} />
+                    <ScanLine size={16} />
                   </button>
                 </section>
               )}
@@ -677,7 +697,7 @@ export default function Workspace() {
                               {a.followUpDate} · {a.stage}
                             </small>
                           </span>
-                          <ArrowRight size={16} />
+                          <ScanLine size={16} />
                         </button>
                       ))}
                     </div>
@@ -685,13 +705,13 @@ export default function Workspace() {
                 )}
               {view === "discover" && (
                 <>
-                  <div className="page-heading">
+                  <div className="page-heading discovery-heading">
                     <div>
                       <span className="eyebrow">
                         GOOD RESEARCH. BETTER CONVERSATIONS.
                       </span>
                       <h1>
-                        Find your next opportunity<span>.</span>
+                        A fresh look at <em>opportunity.</em>
                       </h1>
                       <p>
                         Discover local businesses with a specific reason to need
@@ -702,6 +722,25 @@ export default function Workspace() {
                       <Plus size={16} />
                       Audit a website
                     </button>
+                  </div>
+                  <div
+                    className="workspace-wayfinding"
+                    aria-label="Research workflow"
+                  >
+                    <span className="current">
+                      <Compass size={17} />
+                      Find a business
+                    </span>
+                    <i />
+                    <span>
+                      <ShieldCheck size={17} />
+                      Review the evidence
+                    </span>
+                    <i />
+                    <span>
+                      <FileText size={17} />
+                      Start a conversation
+                    </span>
                   </div>
                   {direct && (
                     <section className="direct-card">
@@ -739,10 +778,16 @@ export default function Workspace() {
                             return;
                           }
                           if (demo) {
-                            try { localStorage.setItem(
-                              "foundry.first-website",
-                              JSON.stringify({ name, website: url, createdAt: Date.now() }),
-                            ); } catch {}
+                            try {
+                              localStorage.setItem(
+                                "foundry.first-website",
+                                JSON.stringify({
+                                  name,
+                                  website: url,
+                                  createdAt: Date.now(),
+                                }),
+                              );
+                            } catch {}
                             location.assign("/login?mode=signup");
                             return;
                           }
@@ -778,7 +823,7 @@ export default function Workspace() {
                           {busy.startsWith("audit:") ? (
                             <LoaderCircle size={16} className="spin" />
                           ) : (
-                            <ArrowRight size={16} />
+                            <ScanLine size={16} />
                           )}
                           {demo ? "Start free audit" : "Run audit"}
                         </button>
@@ -958,7 +1003,7 @@ export default function Workspace() {
                                 key={b.placeId}
                               >
                                 <span className="business-initial">
-                                  {b.name[0]}
+                                  <Store size={20} />
                                 </span>
                                 <h3>{b.name}</h3>
                                 <p>{b.address}</p>
@@ -1037,7 +1082,7 @@ export default function Workspace() {
                           className="text-link"
                           onClick={() => setView("prospects")}
                         >
-                          View all prospects <ArrowRight size={15} />
+                          View all prospects
                         </button>
                       </div>
                       <AuditTable
@@ -1106,7 +1151,10 @@ export default function Workspace() {
                       onChange={setStageFilter}
                       options={[
                         { value: "all", label: "All stages" },
-                        ...STAGES.map((stage) => ({ value: stage, label: stage })),
+                        ...STAGES.map((stage) => ({
+                          value: stage,
+                          label: stage,
+                        })),
                       ]}
                     />
                   </div>
@@ -1155,7 +1203,7 @@ export default function Workspace() {
                             >
                               <div className="button-row spread">
                                 <span className="business-initial">
-                                  {a.business.name[0]}
+                                  <Store size={20} />
                                 </span>
                                 <Score value={a.scoring.score} />
                               </div>
@@ -1415,7 +1463,9 @@ function AuditTable({
             <tr key={a.id}>
               <td>
                 <button className="business-name" onClick={() => onOpen(a.id)}>
-                  <span className="business-initial">{a.business.name[0]}</span>
+                  <span className="business-initial" aria-hidden="true">
+                    <Store size={19} />
+                  </span>
                   <span>
                     <strong>{a.business.name}</strong>
                     <small>

@@ -1,19 +1,35 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ArrowRight, LoaderCircle } from "lucide-react";
+import {
+  Eye,
+  EyeOff,
+  Fingerprint,
+  Gauge,
+  Layers3,
+  LoaderCircle,
+  Mail,
+  ShieldCheck,
+  Store,
+} from "lucide-react";
+import Image from "next/image";
 import Brand from "./brand";
 import { browserDb } from "@/lib/client";
 export default function Login() {
   const params = useSearchParams();
   const [mode, setMode] = useState<"login" | "signup" | "reset" | "password">(
-    params.get("reset") === "1" ? "password" : params.get("mode") === "signup" ? "signup" : "login",
+    params.get("reset") === "1"
+      ? "password"
+      : params.get("mode") === "signup"
+        ? "signup"
+        : "login",
   );
   const [email, setEmail] = useState(""),
     [password, setPassword] = useState(""),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState(""),
     [error, setError] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const db = browserDb();
   useEffect(() => {
     const sub = db?.auth.onAuthStateChange((event) => {
@@ -68,98 +84,163 @@ export default function Login() {
   }
   return (
     <main className="auth-page">
-      <Brand />
-      <div className="auth-card">
-        <span className="eyebrow">YOUR NEXT CLIENT STARTS HERE</span>
-        <h1>
-          {mode === "signup"
-            ? "Build a better pipeline."
-            : mode === "reset"
-              ? "Reset your password."
-              : mode === "password"
-                ? "Choose a new password."
-                : "Welcome back."}
-        </h1>
-        <p>{mode === "signup" ? "Start with a free website audit. No card needed." : "Evidence for the pitch. Clarity for the next step."}</p>
-        {!db && (
-          <div className="notice">
-            Live accounts will open once the workspace is connected. You can
-            explore the sample now.
+      <header className="auth-topbar">
+        <Brand />
+        <a href="/" className="text-link">
+          Back to home
+        </a>
+      </header>
+      <div className="auth-layout">
+        <aside className="auth-editorial">
+          <span className="eyebrow">GOOD RESEARCH. BETTER CONVERSATIONS.</span>
+          <h2>
+            A fresh look.
+            <br />
+            <em>A new possibility.</em>
+          </h2>
+          <p>
+            Find the businesses you can help. Bring the evidence that makes your
+            first conversation count.
+          </p>
+          <div className="auth-photo">
+            <Image
+              src="/images/neighborhood-cafe.webp"
+              alt="A neighborhood café storefront"
+              width={1400}
+              height={933}
+              sizes="(max-width: 850px) 0px, 45vw"
+            />
+            <div className="auth-photo-note">
+              <Store size={22} />
+              <span>
+                Real businesses.
+                <br />
+                <strong>Room to grow.</strong>
+              </span>
+            </div>
           </div>
-        )}
-        <form onSubmit={submit}>
-          {mode !== "password" && (
-            <label>
-              Email address
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@agency.com"
-                autoComplete="email"
-                required
-                maxLength={254}
-              />
-            </label>
-          )}
-          {mode !== "reset" && (
-            <label>
-              Password
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoComplete={
-                  mode === "login" ? "current-password" : "new-password"
-                }
-                minLength={8}
-                maxLength={128}
-                required
-                placeholder="At least 8 characters"
-              />
-            </label>
-          )}
-          {error && (
-            <div className="error" role="alert">
-              {error}
-            </div>
-          )}
-          {message && (
-            <div className="notice" role="status">
-              {message}
-            </div>
-          )}
-          <button className="btn primary full" disabled={busy || !db}>
-            {busy ? (
-              <LoaderCircle className="spin" size={16} />
-            ) : (
-              <ArrowRight size={16} />
-            )}{" "}
+          <div className="auth-benefits">
+            <span>
+              <Gauge size={17} /> Measured findings
+            </span>
+            <span>
+              <ShieldCheck size={17} /> Clear next steps
+            </span>
+          </div>
+        </aside>
+        <div className="auth-card">
+          <div className="auth-symbol">
+            <Fingerprint size={29} />
+          </div>
+          <span className="eyebrow">YOUR NEXT CLIENT STARTS HERE</span>
+          <h1>
             {mode === "signup"
-              ? "Create account"
+              ? "Build a better pipeline."
               : mode === "reset"
-                ? "Send reset link"
+                ? "Reset your password."
                 : mode === "password"
-                  ? "Save password"
-                  : "Sign in"}
-          </button>
-        </form>
-        <div className="auth-links">
-          <button
-            onClick={() => {
-              setMode(mode === "signup" ? "login" : "signup");
-              setMessage("");
-              setError("");
-            }}
-          >
+                  ? "Choose a new password."
+                  : "Welcome back."}
+          </h1>
+          <p>
             {mode === "signup"
-              ? "Already have an account? Sign in"
-              : "New to Foundry? Create an account"}
-          </button>
-          {mode === "login" && (
-            <button onClick={() => setMode("reset")}>Forgot password?</button>
+              ? "Start with a free website audit. No card needed."
+              : "Evidence for the pitch. Clarity for the next step."}
+          </p>
+          {!db && (
+            <div className="notice">
+              Live accounts will open once the workspace is connected. You can
+              explore the sample now.
+            </div>
           )}
-          <a href="/dashboard">Explore the sample workspace →</a>
+          <form onSubmit={submit}>
+            {mode !== "password" && (
+              <label>
+                Email address
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@agency.com"
+                  autoComplete="email"
+                  required
+                  maxLength={254}
+                />
+              </label>
+            )}
+            {mode !== "reset" && (
+              <label>
+                Password
+                <span className="password-control">
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    autoComplete={
+                      mode === "login" ? "current-password" : "new-password"
+                    }
+                    minLength={8}
+                    maxLength={128}
+                    required
+                    placeholder="At least 8 characters"
+                  />
+                  <button
+                    type="button"
+                    aria-label={
+                      showPassword ? "Hide password" : "Show password"
+                    }
+                    aria-pressed={showPassword}
+                    onClick={() => setShowPassword(!showPassword)}
+                  >
+                    {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+                  </button>
+                </span>
+              </label>
+            )}
+            {error && (
+              <div className="error" role="alert">
+                {error}
+              </div>
+            )}
+            {message && (
+              <div className="notice" role="status">
+                {message}
+              </div>
+            )}
+            <button className="btn primary full" disabled={busy || !db}>
+              {busy ? (
+                <LoaderCircle className="spin" size={16} />
+              ) : (
+                <Mail size={16} />
+              )}{" "}
+              {mode === "signup"
+                ? "Create account"
+                : mode === "reset"
+                  ? "Send reset link"
+                  : mode === "password"
+                    ? "Save password"
+                    : "Sign in"}
+            </button>
+          </form>
+          <div className="auth-links">
+            <button
+              onClick={() => {
+                setMode(mode === "signup" ? "login" : "signup");
+                setMessage("");
+                setError("");
+              }}
+            >
+              {mode === "signup"
+                ? "Already have an account? Sign in"
+                : "New to Foundry? Create an account"}
+            </button>
+            {mode === "login" && (
+              <button onClick={() => setMode("reset")}>Forgot password?</button>
+            )}
+            <a href="/dashboard" className="auth-sample-link">
+              <Layers3 size={17} /> Explore the sample workspace
+            </a>
+          </div>
         </div>
       </div>
       <p className="auth-foot">Find the opportunity. Bring the evidence.</p>

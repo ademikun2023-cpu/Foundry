@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Copy, Mail } from "lucide-react";
+import { Copy, Mail, FileCheck2 } from "lucide-react";
 import type { AgencyProfile, Audit, AuditChanges, Outreach } from "@/lib/types";
 import ChoiceGroup from "./choice-group";
 export default function OutreachEditor({
@@ -38,11 +38,30 @@ export default function OutreachEditor({
   }
   return (
     <div className="report-body">
-      <h3>A specific reason to reach out.</h3>
+      <div className="outreach-intro">
+        <span className="soft-icon">
+          <Mail size={23} />
+        </span>
+        <div>
+          <span className="eyebrow">FROM FINDING TO FIRST CONVERSATION</span>
+          <h3>A specific reason to reach out.</h3>
+        </div>
+      </div>
       <p className="muted-copy">
         Choose your service and tone. Review and edit the evidence before
         copying a message.
       </p>
+      <div className="draft-evidence">
+        <FileCheck2 size={19} />
+        <div>
+          <strong>Grounded in this audit</strong>
+          <p>
+            {audit.findings.filter((f) => f.severity === "opportunity").length}{" "}
+            opportunity findings available. Review the measurements and
+            limitations in the Evidence tab.
+          </p>
+        </div>
+      </div>
       <div className="outreach-options">
         <label>
           Service you offer
