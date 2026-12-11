@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import {
   Eye,
   EyeOff,
@@ -77,7 +78,15 @@ export default function Login() {
         location.assign("/dashboard");
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Unable to sign in.");
+      if (isAuthRetryableFetchError(e)) {
+        setError(
+          navigator.onLine === false
+            ? "You’re offline. Reconnect to the internet and try again."
+            : "We couldn’t reach Foundry’s account service. Please try again in a minute.",
+        );
+      } else {
+        setError(e instanceof Error ? e.message : "Request failed. Please try again.");
+      }
     } finally {
       setBusy(false);
     }
@@ -224,18 +233,28 @@ export default function Login() {
           </form>
           <div className="auth-links">
             <button
+              disabled={busy}
               onClick={() => {
-                setMode(mode === "signup" ? "login" : "signup");
+                setMode(mode === "login" ? "signup" : "login");
                 setMessage("");
                 setError("");
               }}
             >
-              {mode === "signup"
-                ? "Already have an account? Sign in"
-                : "New to Foundry? Create an account"}
+              {mode === "login"
+                ? "New to Foundry? Create an account"
+                : "Already have an account? Sign in"}
             </button>
             {mode === "login" && (
-              <button onClick={() => setMode("reset")}>Forgot password?</button>
+              <button
+                disabled={busy}
+                onClick={() => {
+                  setError("");
+                  setMessage("");
+                  setMode("reset");
+                }}
+              >
+                Forgot password?
+              </button>
             )}
             <a href="/dashboard" className="auth-sample-link">
               <Layers3 size={17} /> Explore the sample workspace
