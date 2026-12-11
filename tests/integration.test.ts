@@ -16,6 +16,10 @@ test("search → signed audit → persisted report → outreach with simulated p
   Object.assign(process.env, env);
   let saved: Audit | undefined;
   let draftStored = false;
+  let suggestion =
+    "I could outline a review request process. Would you like a sample?";
+  const prompts: string[] = [];
+  let quotaCalls = 0;
   const userId = "11111111-1111-4111-8111-111111111111";
   const stub = t.mock.method(
     globalThis,
@@ -31,8 +35,27 @@ test("search → signed audit → persisted report → outreach with simulated p
           app_metadata: {},
           user_metadata: {},
         });
-      if (url.includes("/rest/v1/rpc/consume_usage"))
+      if (url.includes("/rest/v1/rpc/consume_usage")) {
+        quotaCalls++;
         return Response.json({ allowed: true });
+      }
+      if (url === "https://api.anthropic.com/v1/messages") {
+        prompts.push(JSON.parse(String(init?.body)).messages[0].content);
+        return Response.json({
+          stop_reason: "end_turn",
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify({
+                evidenceId: "reviews",
+                offer: suggestion,
+                dmAsk: "Could I send an example?",
+                followUpAsk: "Would a review checklist help?",
+              }),
+            },
+          ],
+        });
+      }
       if (url.includes("places.googleapis.com"))
         return Response.json({
           places: [
@@ -102,6 +125,38 @@ test("search → signed audit → persisted report → outreach with simulated p
     assert.equal(draft.status, 200);
     assert.equal((await draft.json()).outreach.source, "template");
     assert.equal(draftStored, true);
+    const before = quotaCalls;
+    const requestDraft = (focus: string, useAI = true) =>
+      outreach(
+        request("/api/outreach", {
+          auditId: record.id,
+          agency: "Test agency",
+          service: "Local SEO",
+          focus,
+          useAI,
+          reviewCount: 999,
+        }),
+      );
+    const invalid = await requestDraft("speed");
+    assert.equal(invalid.status, 400);
+    assert.equal(quotaCalls, before);
+    process.env.ANTHROPIC_API_KEY = "test-key";
+    process.env.ANTHROPIC_MODEL = "test-model";
+    saved!.notes = "private notes";
+    await requestDraft("reviews", false);
+    assert.equal(prompts.length, 0);
+    const ai = (await (await requestDraft("reviews")).json()).outreach;
+    assert.equal(ai.source, "ai");
+    assert.match(ai.email, /10 Google reviews/);
+    assert.match(ai.email, /100/);
+    assert.ok(ai.email.includes(suggestion));
+    assert.doesNotMatch(prompts[0], /private notes|999|sourceToken|test-key/);
+    assert.equal(JSON.parse(prompts[0]).evidenceId, "reviews");
+    suggestion = "I could bring you 300 new reviews. Want me to start?";
+    const fallback = (await (await requestDraft("reviews")).json()).outreach;
+    assert.equal(fallback.source, "template");
+    assert.doesNotMatch(fallback.email, /300/);
+    assert.match(fallback.email, /10 Google reviews/);
     const direct = await audit(
       request("/api/audits", {
         name: "Direct business",
@@ -113,6 +168,8 @@ test("search → signed audit → persisted report → outreach with simulated p
     assert.equal(direct.status, 201);
     assert.equal((await direct.json()).audit.metrics.reviewCount, null);
   } finally {
+    delete process.env.ANTHROPIC_API_KEY;
+    delete process.env.ANTHROPIC_MODEL;
     stub.mock.restore();
     for (const key of Object.keys(env)) delete process.env[key];
   }

@@ -1,29 +1,44 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Copy, Mail, FileCheck2 } from "lucide-react";
-import type { AgencyProfile, Audit, AuditChanges, Outreach } from "@/lib/types";
+import type {
+  AgencyProfile,
+  DraftOptions,
+  Audit,
+  AuditChanges,
+  Outreach,
+} from "@/lib/types";
+import { draftEvidence, suggestFocus } from "@/lib/outreach";
 import ChoiceGroup from "./choice-group";
 export default function OutreachEditor({
   audit,
   profile,
+  aiAvailable,
   onDraft,
   onUpdate,
 }: {
   audit: Audit;
   profile: AgencyProfile;
-  onDraft: (
-    a: Audit,
-    options?: Pick<AgencyProfile, "service" | "tone">,
-  ) => Promise<Outreach>;
+  aiAvailable: boolean;
+  onDraft: (a: Audit, options?: DraftOptions) => Promise<Outreach>;
   onUpdate: (id: string, changes: AuditChanges) => Promise<void>;
 }) {
   const [draft, setDraft] = useState(audit.outreach),
-    [service, setService] = useState(profile.service),
-    [tone, setTone] = useState(profile.tone),
+    [service, setService] = useState(
+      audit.outreach?.service ?? profile.service,
+    ),
+    [focus, setFocus] = useState<DraftOptions["focus"]>(audit.outreach?.focus),
+    [useAI, setUseAI] = useState(false),
+    [tone, setTone] = useState(audit.outreach?.tone ?? profile.tone),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState(""),
     [error, setError] = useState("");
   useEffect(() => setDraft(audit.outreach), [audit.outreach]);
+  const choices = draftEvidence(audit);
+  const selected =
+    choices.find((item) => item.id === focus) ?? suggestFocus(choices, service);
+  const requestAI = Boolean(aiAvailable && selected && useAI);
+  const original = choices.find((item) => item.id === draft?.focus);
   async function action(fn: () => Promise<void>) {
     setBusy(true);
     setMessage("");
@@ -48,30 +63,53 @@ export default function OutreachEditor({
         </div>
       </div>
       <p className="muted-copy">
-        Choose your service and tone. Review and edit the evidence before
-        copying a message.
+        Pick a finding to lead with. You can edit the email, DM and follow-up
+        before copying them.
       </p>
-      <div className="draft-evidence">
-        <FileCheck2 size={19} />
+      {choices.length > 1 && (
+        <ChoiceGroup
+          label="Lead with"
+          variant="chips"
+          value={focus ?? "auto"}
+          disabled={busy}
+          onChange={(value) => setFocus(value === "auto" ? undefined : value)}
+          options={[
+            { value: "auto" as const, label: "Best match" },
+            ...choices.map((item) => ({
+              value: item.id,
+              label: item.id === "reviews" ? "Review gap" : item.title,
+            })),
+          ]}
+        />
+      )}
+      <div className="draft-evidence" aria-live="polite">
+        <FileCheck2 size={19} style={{ flexShrink: 0 }} />
         <div>
-          <strong>Grounded in this audit</strong>
+          <strong>{selected?.title ?? "No measured gap"}</strong>
           <p>
-            {audit.findings.filter((f) => f.severity === "opportunity").length}{" "}
-            opportunity findings available. Review the measurements and
-            limitations in the Evidence tab.
+            {selected?.fact ??
+              "This audit didn’t identify an issue to pitch. The draft will be a general introduction."}
           </p>
+          {selected && (
+            <small>
+              {selected.source} ·{" "}
+              {new Date(audit.createdAt).toLocaleDateString()}
+            </small>
+          )}
         </div>
       </div>
       <div className="outreach-options">
         <label>
           Service you offer
           <input
+            disabled={busy}
             value={service}
             onChange={(e) => setService(e.target.value)}
             maxLength={160}
           />
         </label>
         <ChoiceGroup<AgencyProfile["tone"]>
+          disabled={busy}
           label="Tone"
           value={tone}
           onChange={setTone}
@@ -81,6 +119,25 @@ export default function OutreachEditor({
           ]}
         />
       </div>
+      {aiAvailable && selected && (
+        <ChoiceGroup
+          label="Drafting method"
+          variant="chips"
+          disabled={busy}
+          value={useAI ? "ai" : "template"}
+          onChange={(value) => setUseAI(value === "ai")}
+          options={[
+            { value: "template", label: "Template" },
+            { value: "ai", label: "AI-assisted" },
+          ]}
+        />
+      )}
+      {requestAI && (
+        <p className="muted-copy">
+          Claude will receive the business name, selected finding, audit date,
+          service and tone. Your private notes stay here.
+        </p>
+      )}
       <button
         className="btn primary"
         disabled={busy || service.trim().length < 2}
@@ -92,7 +149,17 @@ export default function OutreachEditor({
               !confirm("Replace your unsaved draft edits?")
             )
               return;
-            setDraft(await onDraft(audit, { service, tone }));
+            const next = await onDraft(audit, {
+              service: service.trim(),
+              tone,
+              focus: selected?.id,
+              useAI: requestAI,
+            });
+            setDraft(next);
+            if (requestAI && next.source !== "ai")
+              setMessage(
+                "AI suggestions weren’t available or didn’t pass the evidence check. A template was used instead.",
+              );
           })
         }
       >
@@ -115,12 +182,13 @@ export default function OutreachEditor({
             {draft.source === "ai"
               ? "AI-assisted draft"
               : "Evidence-based template"}{" "}
-            · Nothing has been sent
+            {original && <>· {original.title} </>}· Nothing has been sent
           </div>
           <div className="stack-form">
             <label>
               Email subject
               <input
+                disabled={busy}
                 value={draft.subject}
                 maxLength={200}
                 onChange={(e) =>
@@ -133,6 +201,7 @@ export default function OutreachEditor({
               <textarea
                 rows={10}
                 maxLength={6000}
+                disabled={busy}
                 value={draft.email}
                 onChange={(e) => setDraft({ ...draft, email: e.target.value })}
               />
@@ -157,6 +226,7 @@ export default function OutreachEditor({
               <textarea
                 rows={4}
                 maxLength={2000}
+                disabled={busy}
                 value={draft.dm || ""}
                 onChange={(e) => setDraft({ ...draft, dm: e.target.value })}
               />
@@ -179,6 +249,7 @@ export default function OutreachEditor({
               <textarea
                 rows={5}
                 maxLength={4000}
+                disabled={busy}
                 value={draft.followUp}
                 onChange={(e) =>
                   setDraft({ ...draft, followUp: e.target.value })

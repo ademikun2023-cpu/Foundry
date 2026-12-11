@@ -47,6 +47,7 @@ import AuditQueue from "./audit-queue";
 import {
   defaultProfile,
   type AgencyProfile,
+  type DraftOptions,
   type AuditChanges,
 } from "@/lib/types";
 import { isFollowUpDue } from "@/lib/agency";
@@ -355,10 +356,7 @@ export default function Workspace() {
     if (!demo) await api(`/api/audits/${id}`, undefined, "DELETE");
     saveAudits(audits.filter((a) => a.id !== id));
   }
-  async function draft(
-    audit: Audit,
-    options?: Pick<AgencyProfile, "service" | "tone">,
-  ) {
+  async function draft(audit: Audit, options?: DraftOptions) {
     const outreach = demo
       ? templateOutreach(audit, agency, options || profile)
       : (
@@ -1382,6 +1380,7 @@ export default function Workspace() {
       </div>
       {selectedAudit && (
         <Report
+          aiAvailable={!demo && config.ai}
           key={selectedAudit.id}
           audit={selectedAudit}
           agency={agency}

@@ -790,6 +790,18 @@ label {
   margin: 22px 0;
   color: #a4607d;
 }
+.draft-evidence > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.draft-evidence small {
+  display: block;
+  margin-top: 6px;
+  color: #735667;
+}
+.report-body > .choice-field {
+  margin: 18px 0;
+}
 .draft-evidence strong {
   font-size: 14px;
   color: #855368;
@@ -798,7 +810,7 @@ label {
   font-size: 13px;
   line-height: 1.65;
   margin-top: 4px;
-  color: #977486;
+  color: #735667;
 }
 .outreach-options {
   gap: 20px;

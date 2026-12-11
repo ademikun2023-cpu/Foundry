@@ -155,7 +155,32 @@ test("search proof rejects edits, wrong users and expiration", () => {
 test("outreach identifies limitations and does not invent lost revenue", () => {
   const draft = templateOutreach(demoAudits()[0], "Sample agency");
   assert.equal(draft.source, "template");
-  assert.ok(draft.email.includes("rather than a measurement of lost revenue"));
+  assert.match(draft.email, /mobile lab test/);
+  assert.match(draft.email, /36\/100/);
+  assert.match(draft.email, /8\.2 seconds/);
+  assert.doesNotMatch(draft.email, /lost revenue|losing customers|guarantee/i);
   assert.ok(draft.email.includes("Sample agency"));
   assert.ok(!draft.email.includes("$"));
+});
+
+test("service matching, explicit finding selection and no evidence", () => {
+  const audit = demoAudits()[0];
+  const local = templateOutreach(audit, "My agency", { service: "Local SEO" });
+  assert.equal(local.focus, "reviews");
+  assert.match(local.email, /28 Google reviews/);
+  assert.match(local.dm!, /186/);
+  assert.doesNotMatch(local.email, /36\/100/);
+  const booking = templateOutreach(audit, "My agency", {
+    service: "Local SEO",
+    focus: "booking",
+  });
+  assert.match(booking.email, /widget or on another page/);
+  assert.match(booking.followUp, /online booking/);
+  assert.doesNotMatch(booking.email, /Google reviews/);
+  audit.metrics.booking = "unknown";
+  audit.metrics.reviewBenchmark = null;
+  audit.metrics.performance = null;
+  const intro = templateOutreach(audit);
+  assert.equal(intro.focus, undefined);
+  assert.doesNotMatch(intro.email, /booking link|lab test|reviews|Your agency/);
 });

@@ -15,6 +15,7 @@ import OutreachEditor from "./outreach-editor";
 import ChoiceGroup from "./choice-group";
 import type {
   AgencyProfile,
+  DraftOptions,
   AuditChanges,
   Audit,
   Outreach,
@@ -28,6 +29,7 @@ export default function Report({
   onClose,
   onUpdate,
   onDelete,
+  aiAvailable,
   onDraft,
   agency,
   profile,
@@ -37,10 +39,8 @@ export default function Report({
   onClose: () => void;
   onUpdate: (id: string, changes: AuditChanges) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
-  onDraft: (
-    audit: Audit,
-    options?: Pick<AgencyProfile, "service" | "tone">,
-  ) => Promise<Outreach>;
+  aiAvailable: boolean;
+  onDraft: (audit: Audit, options?: DraftOptions) => Promise<Outreach>;
   agency: string;
   profile: AgencyProfile;
   onRetry: (audit: Audit) => Promise<void>;
@@ -311,7 +311,10 @@ export default function Report({
                 onChange={(stage) =>
                   action("stage", () => onUpdate(audit.id, { stage }))
                 }
-                options={STAGES.map((stage) => ({ value: stage, label: stage }))}
+                options={STAGES.map((stage) => ({
+                  value: stage,
+                  label: stage,
+                }))}
               />
               <label>
                 Follow-up date
@@ -377,6 +380,7 @@ export default function Report({
           </div>
         ) : (
           <OutreachEditor
+            aiAvailable={aiAvailable}
             audit={audit}
             profile={profile}
             onDraft={onDraft}
