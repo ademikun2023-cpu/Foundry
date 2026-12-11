@@ -4,6 +4,9 @@ import { useSearchParams } from "next/navigation";
 import Image from "next/image";
 import type { Session } from "@supabase/supabase-js";
 import {
+  House,
+  Columns2,
+  Eye,
   ArrowDownToLine,
   ArrowRight,
   ArrowUpRight,
@@ -41,6 +44,7 @@ import type {
   Stage,
 } from "@/lib/types";
 import { STAGES } from "@/lib/types";
+import { Setup, Overview, Research } from "./agency-hub";
 import Brand from "./brand";
 import AgencySettings from "./agency-settings";
 import AuditQueue from "./audit-queue";
@@ -56,7 +60,14 @@ import { PricingCards } from "./pricing";
 import ChoiceGroup from "./choice-group";
 import type { BillingInterval, PaidPlan } from "@/lib/plans";
 
-type View = "discover" | "prospects" | "pipeline" | "settings";
+type View =
+  | "overview"
+  | "watch"
+  | "compare"
+  | "discover"
+  | "prospects"
+  | "pipeline"
+  | "settings";
 const emptyConfig: AppConfig = {
   auth: false,
   search: false,
@@ -68,12 +79,21 @@ const demoKey = "foundry.sample.v1";
 export default function Workspace() {
   const params = useSearchParams();
   const [view, setView] = useState<View>(
-    ["discover", "prospects", "pipeline", "settings"].includes(
-      params.get("view") || "",
-    )
+    [
+      "overview",
+      "compare",
+      "watch",
+      "discover",
+      "prospects",
+      "pipeline",
+      "settings",
+    ].includes(params.get("view") || "")
       ? (params.get("view") as View)
-      : "discover",
+      : params.get("q")
+        ? "discover"
+        : "overview",
   );
+  const [setupFor, setSetupFor] = useState<string | null>(null);
   const [session, setSession] = useState<Session | null>(null),
     [loading, setLoading] = useState(true),
     [config, setConfig] = useState(emptyConfig),
@@ -208,14 +228,28 @@ export default function Workspace() {
     setSearched(false);
     setAccount(null);
     setProfile(defaultProfile);
+    setSetupFor(null);
     setError("");
     if (session) {
       setAudits([]);
-      api<{ profile: AgencyProfile }>("/api/profile")
+      api<{ profile: AgencyProfile; configured: boolean }>("/api/profile")
         .then((r) => {
-          if (active) setProfile(r.profile);
+          if (!active) return;
+          setProfile(r.profile);
+          if (r.profile.industry && !params.get("q"))
+            setNiche(r.profile.industry);
+          if (!r.configured) {
+            try {
+              if (localStorage.getItem("foundry.skip." + session.user.id))
+                return;
+            } catch {}
+            setSetupFor(session.user.id);
+          }
         })
-        .catch(() => {});
+        .catch(() => {
+          if (active)
+            setError("Unable to load your agency profile. Please refresh.");
+        });
       Promise.all([
         api<{ audits: Audit[] }>("/api/audits"),
         api<Account>("/api/account"),
@@ -239,7 +273,16 @@ export default function Workspace() {
         setAudits(
           Array.isArray(saved) &&
             saved.every((a) => a.demo && a.id?.startsWith("sample-"))
-            ? saved
+            ? saved.map((item: Audit) => {
+                const fixture = demoAudits().find((row) => row.id === item.id);
+                return fixture
+                  ? {
+                      ...item,
+                      metrics: { ...fixture.metrics, ...item.metrics },
+                      history: item.history ?? fixture.history,
+                    }
+                  : item;
+              })
             : demoAudits(),
         );
       } catch {
@@ -390,6 +433,9 @@ export default function Workspace() {
       [
         "Business",
         "Website",
+        "Public emails",
+        "Public phones",
+        "Social profiles",
         "Opportunity score",
         "Evidence coverage",
         "Stage",
@@ -400,6 +446,9 @@ export default function Workspace() {
       ...filtered.map((a) => [
         a.business.name,
         a.business.website,
+        a.metrics.emails?.join("; ") || "",
+        a.metrics.phones?.join("; ") || "",
+        a.metrics.socialLinks.join("; "),
         a.scoring.score,
         a.scoring.coverage,
         a.stage,
@@ -433,17 +482,62 @@ export default function Workspace() {
         audits.reduce((n, a) => n + a.scoring.coverage, 0) / audits.length,
       )
     : 0;
+  function toggleWatch(a: Audit) {
+    void perform("watch", async () => {
+      const enabled = !a.watchNext;
+      if (demo && enabled && audits.filter((a) => a.watchNext).length >= 3)
+        throw new Error("Stop watching a site before adding another.");
+      const next = demo
+        ? enabled
+          ? new Date(Date.now() + 604800000).toISOString()
+          : null
+        : (
+            await api<{ next: string | null }>("/api/watch", {
+              id: a.id,
+              enabled,
+            })
+          ).next;
+      saveAudits(
+        audits.map((row) =>
+          row.id === a.id
+            ? { ...row, watchNext: next, watchFailed: false }
+            : row,
+        ),
+      );
+      setNotice(
+        demo
+          ? "Sample only. No real checks are scheduled."
+          : enabled
+            ? "Weekly monitoring enabled. Changes will appear in Watchlist."
+            : "Monitoring stopped. Previous checks are still available.",
+      );
+    });
+  }
+  function startAudit() {
+    nav("discover");
+    setDirect(true);
+    setTimeout(() => document.getElementById("direct-website")?.focus(), 0);
+  }
   function nav(next: View) {
+    window.scrollTo(0, 0);
+    if (next === "discover") setDirect(true);
     setView(next);
     setMobile(false);
     setNotice("");
     setError("");
   }
   const navs = [
-    { key: "discover" as View, label: "Discover", icon: Compass },
+    { key: "overview" as View, label: "Overview", icon: House },
+    {
+      key: "discover" as View,
+      label: config.search ? "Discover" : "Website audits",
+      icon: config.search ? Compass : ScanLine,
+    },
     { key: "prospects" as View, label: "Saved prospects", icon: FolderHeart },
     { key: "pipeline" as View, label: "Pipeline", icon: LayoutGrid },
-    { key: "settings" as View, label: "Workspace", icon: Settings2 },
+    { key: "compare" as View, label: "Compare sites", icon: Columns2 },
+    { key: "watch" as View, label: "Watchlist", icon: Eye },
+    { key: "settings" as View, label: "Settings", icon: Settings2 },
   ];
   return (
     <div className="workspace">
@@ -480,7 +574,13 @@ export default function Workspace() {
             <Layers3Icon />
           </span>
           <div>
-            <strong>{demo ? "Sample workspace" : "Your workspace"}</strong>
+            <strong>
+              {demo
+                ? "Sample workspace"
+                : agency === "Your agency"
+                  ? "Your workspace"
+                  : agency}
+            </strong>
             <span>Local lead intelligence</span>
           </div>
         </div>
@@ -495,6 +595,11 @@ export default function Workspace() {
             >
               <n.icon size={18} />
               {n.label}
+              {n.key === "watch" && audits.some((a) => a.watchNext) && (
+                <span className="nav-count">
+                  {audits.filter((a) => a.watchNext).length}
+                </span>
+              )}
               {n.key === "prospects" && (
                 <span className="nav-count">{audits.length}</span>
               )}
@@ -623,46 +728,52 @@ export default function Workspace() {
                   {notice}
                 </div>
               )}
-              {!demo && account && audits.length === 0 && (
-                <section className="onboarding-card">
-                  <div>
-                    <span className="eyebrow">
-                      YOUR FIRST REPORT STARTS HERE
-                    </span>
-                    <h2>
-                      Bring one website. Leave with a reason to reach out.
-                    </h2>
-                    <p>
-                      Your free workspace includes{" "}
-                      {account.usage.find((u) => u.action === "audit")
-                        ?.allowance || 10}{" "}
-                      audits each month. No card needed.
-                    </p>
-                  </div>
-                  <ol>
-                    <li className="complete">
-                      <Check size={15} />
-                      Create account
-                    </li>
-                    <li>2. Audit a website</li>
-                    <li>3. Share the evidence</li>
-                  </ol>
-                  <button
-                    className="btn primary"
-                    onClick={() => {
-                      setView("discover");
-                      setDirect(true);
-                      setTimeout(
-                        () =>
-                          document.getElementById("direct-website")?.focus(),
-                        0,
+              {session &&
+                setupFor === session.user.id &&
+                (view === "overview" || view === "discover") && (
+                  <Setup
+                    key={session.user.id}
+                    profile={profile}
+                    save={(p) => {
+                      setProfile(p);
+                      setNiche(p.industry || "Plumber");
+                      setSetupFor(null);
+                      setNotice(
+                        "Preferences saved. You’re ready to audit a website.",
                       );
                     }}
-                  >
-                    Run your first audit
-                    <ScanLine size={16} />
-                  </button>
-                </section>
+                    skip={() => {
+                      try {
+                        localStorage.setItem(
+                          "foundry.skip." + session.user.id,
+                          "1",
+                        );
+                      } catch {}
+                      setSetupFor(null);
+                    }}
+                  />
+                )}
+              {view === "overview" && (
+                <Overview
+                  profile={profile}
+                  demo={demo}
+                  audits={audits}
+                  open={setSelected}
+                  start={startAudit}
+                  navigate={nav}
+                />
+              )}
+              {(view === "compare" || view === "watch") && (
+                <Research
+                  key={view}
+                  demo={demo}
+                  audits={audits}
+                  open={setSelected}
+                  start={startAudit}
+                  watchMode={view === "watch"}
+                  toggle={toggleWatch}
+                  busy={Boolean(busy)}
+                />
               )}
               {(view === "discover" || view === "pipeline") &&
                 due.length > 0 && (
@@ -711,10 +822,7 @@ export default function Workspace() {
                       <h1>
                         A fresh look at <em>opportunity.</em>
                       </h1>
-                      <p>
-                        Discover local businesses with a specific reason to need
-                        your help.
-                      </p>
+                      <p>Check a website or import a list of prospects.</p>
                     </div>
                     <button className="btn" onClick={() => setDirect(!direct)}>
                       <Plus size={16} />
@@ -834,92 +942,81 @@ export default function Workspace() {
                     onAudits={setAudits}
                     onOpen={setSelected}
                   />
-                  <section className="search-card">
-                    <div className="section-heading">
-                      <div>
-                        <h2>Where should we look?</h2>
-                        <p>
-                          Choose a business type and a location. Start with one
-                          focused market.
-                        </p>
+                  {config.search && (
+                    <section className="search-card">
+                      <div className="section-heading">
+                        <div>
+                          <h2>Where should we look?</h2>
+                          <p>
+                            Choose a business type and a location. Start with
+                            one focused market.
+                          </p>
+                        </div>
+                        <span className="soft-icon">
+                          <Search size={22} />
+                        </span>
                       </div>
-                      <span className="soft-icon">
-                        <Search size={22} />
-                      </span>
-                    </div>
-                    <form className="discovery-form" onSubmit={search}>
-                      <label>
-                        Business type
-                        <div className="input-icon">
-                          <Compass size={16} />
-                          <input
-                            value={niche}
-                            onChange={(e) => setNiche(e.target.value)}
-                            required
-                            minLength={2}
-                            maxLength={100}
-                            placeholder="e.g. Plumbers"
-                          />
-                        </div>
-                      </label>
-                      <label>
-                        City or area
-                        <div className="input-icon">
-                          <Globe size={16} />
-                          <input
-                            value={city}
-                            onChange={(e) => setCity(e.target.value)}
-                            required
-                            minLength={2}
-                            maxLength={150}
-                            placeholder="e.g. Miami, Florida"
-                          />
-                        </div>
-                      </label>
-                      <button
-                        className="btn primary"
-                        disabled={Boolean(busy) || !config.search}
-                      >
-                        {busy === "search" ? (
-                          <LoaderCircle className="spin" size={16} />
-                        ) : (
-                          <Search size={16} />
-                        )}
-                        Find businesses
-                      </button>
-                    </form>
-                    {!config.search && (
-                      <p className="discovery-paused">
-                        Business discovery is temporarily paused.{" "}
+                      <form className="discovery-form" onSubmit={search}>
+                        <label>
+                          Business type
+                          <div className="input-icon">
+                            <Compass size={16} />
+                            <input
+                              value={niche}
+                              onChange={(e) => setNiche(e.target.value)}
+                              required
+                              minLength={2}
+                              maxLength={100}
+                              placeholder="e.g. Plumbers"
+                            />
+                          </div>
+                        </label>
+                        <label>
+                          City or area
+                          <div className="input-icon">
+                            <Globe size={16} />
+                            <input
+                              value={city}
+                              onChange={(e) => setCity(e.target.value)}
+                              required
+                              minLength={2}
+                              maxLength={150}
+                              placeholder="e.g. Miami, Florida"
+                            />
+                          </div>
+                        </label>
                         <button
-                          type="button"
-                          className="text-link"
-                          onClick={() => setDirect(true)}
+                          className="btn primary"
+                          disabled={Boolean(busy) || !config.search}
                         >
-                          Audit a website directly
-                        </button>{" "}
-                        or explore the sample reports below.
-                      </p>
-                    )}
-                    <div className="suggestions">
-                      <span>Try a market</span>
-                      {[
-                        ["Med spa", "Austin, Texas"],
-                        ["Plumber", "Miami, Florida"],
-                        ["Dentist", "Denver, Colorado"],
-                      ].map(([n, c]) => (
-                        <button
-                          key={n}
-                          onClick={() => {
-                            setNiche(n);
-                            setCity(c);
-                          }}
-                        >
-                          {n} <span>· {c.split(",")[0]}</span>
+                          {busy === "search" ? (
+                            <LoaderCircle className="spin" size={16} />
+                          ) : (
+                            <Search size={16} />
+                          )}
+                          Find businesses
                         </button>
-                      ))}
-                    </div>
-                  </section>
+                      </form>
+                      <div className="suggestions">
+                        <span>Try a market</span>
+                        {[
+                          ["Med spa", "Austin, Texas"],
+                          ["Plumber", "Miami, Florida"],
+                          ["Dentist", "Denver, Colorado"],
+                        ].map(([n, c]) => (
+                          <button
+                            key={n}
+                            onClick={() => {
+                              setNiche(n);
+                              setCity(c);
+                            }}
+                          >
+                            {n} <span>· {c.split(",")[0]}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </section>
+                  )}
                   <div className="stat-grid">
                     <Stat
                       label="Saved prospects"
@@ -1252,6 +1349,10 @@ export default function Workspace() {
                     <AgencySettings
                       profile={profile}
                       onChange={setProfile}
+                      onSaved={() => {
+                        setSetupFor(null);
+                        setNiche(profile.industry || "Plumber");
+                      }}
                       demo={demo}
                     />
                     <section className="settings-card">

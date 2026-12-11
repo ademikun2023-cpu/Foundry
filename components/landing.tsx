@@ -26,6 +26,7 @@ import {
   Store,
   X,
 } from "lucide-react";
+import PublicCheck from "./public-check";
 import Brand from "./brand";
 
 const steps = [
@@ -137,10 +138,8 @@ export default function Landing() {
               <br className="desktop-break" /> Bring the evidence that starts a
               better conversation.
             </p>
+            <PublicCheck />
             <div className="hero-actions">
-              <a href="/login?mode=signup" className="btn primary">
-                Start your first audit
-              </a>
               <a href="/dashboard" className="sample-link">
                 <Layers3 size={17} /> Explore the workspace
               </a>

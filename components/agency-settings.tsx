@@ -7,9 +7,11 @@ import ChoiceGroup from "./choice-group";
 export default function AgencySettings({
   profile,
   onChange,
+  onSaved,
   demo,
 }: {
   profile: AgencyProfile;
+  onSaved: () => void;
   onChange: (p: AgencyProfile) => void;
   demo: boolean;
 }) {
@@ -63,6 +65,7 @@ export default function AgencySettings({
                 "foundry.sample.profile",
                 JSON.stringify(profile),
               );
+            onSaved();
             setMessage(
               demo
                 ? "Sample branding saved in this browser."
@@ -122,6 +125,15 @@ export default function AgencySettings({
             minLength={2}
             maxLength={160}
             required
+          />
+        </label>
+        <label>
+          Target industry
+          <input
+            value={profile.industry || ""}
+            maxLength={100}
+            placeholder="e.g. Dental clinics"
+            onChange={(e) => onChange({ ...profile, industry: e.target.value })}
           />
         </label>
         <ChoiceGroup<AgencyProfile["tone"]>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import "./refresh.css";
+import "./toolkit.css";
 export const metadata: Metadata = {
   title: {
     default: "Foundry — Local lead intelligence",

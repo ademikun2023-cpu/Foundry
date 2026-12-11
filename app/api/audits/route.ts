@@ -18,7 +18,9 @@ export async function GET(req: Request) {
     const { db } = await authenticate(req);
     const { data, error } = await db
       .from("audits")
-      .select("payload,stage,notes,outreach,follow_up_date")
+      .select(
+        "payload,stage,notes,outreach,follow_up_date,watch_next,watch_failed,watch_history",
+      )
       .order("created_at", { ascending: false })
       .limit(500);
     if (error)
@@ -30,6 +32,9 @@ export async function GET(req: Request) {
       audits: data.map((a) => ({
         ...a.payload,
         stage: a.stage,
+        watchNext: a.watch_next,
+        watchFailed: a.watch_failed,
+        history: a.watch_history,
         notes: a.notes,
         outreach: a.outreach,
         followUpDate: a.follow_up_date,

@@ -5,6 +5,55 @@ import { scoreOpportunity } from "./scoring";
 
 export function inspectHtml(html: string, url: string) {
   const $ = cheerio.load(html);
+  const emails = new Set<string>(),
+    phones = new Set<string>();
+  $("a[href]").each((_, element) => {
+    const raw = ($(element).attr("href") || "").trim().split("?")[0];
+    try {
+      const value = decodeURIComponent(raw.slice(raw.indexOf(":") + 1)).trim();
+      if (
+        /^mailto:/i.test(raw) &&
+        /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(value) &&
+        value.length <= 254
+      )
+        emails.add(value.toLowerCase());
+      if (
+        /^tel:/i.test(raw) &&
+        /^\+?[0-9 ()-]{7,32}$/.test(value) &&
+        value.replace(/\D/g, "").length >= 7
+      )
+        phones.add(value.replace(/[ ()-]/g, ""));
+    } catch {
+      /* Malformed contact links are not evidence. */
+    }
+  });
+  // Include plain text in public contact areas, never script data or hidden fields.
+  const areas = $("footer,address,[itemprop=email],[itemprop=telephone]").slice(
+    0,
+    30,
+  );
+  const text = areas
+    .map((_, el) =>
+      $(el)
+        .clone()
+        .find("script,style,noscript,[hidden],[aria-hidden=true]")
+        .remove()
+        .end()
+        .text()
+        .slice(0, 2500),
+    )
+    .get()
+    .join(" ");
+  for (const match of text.matchAll(
+    /[a-z0-9._%+-]{1,64}@[a-z0-9.-]{1,160}\.[a-z]{2,24}\b/gi,
+  ))
+    emails.add(match[0].toLowerCase());
+  for (const match of text.matchAll(
+    /(?:phone|tel(?:ephone)?|call|mobile)\s*:?\s*(\+?\d[\d ().-]{5,25}\d)/gi,
+  )) {
+    const phone = match[1].replace(/[ ().-]/g, "");
+    if (/^\+?\d{7,15}$/.test(phone)) phones.add(phone);
+  }
   let bookingUrl: string | null = null;
   const socialLinks = new Set<string>();
   $("a[href],iframe[src],script[src]").each((_, element) => {
@@ -19,8 +68,14 @@ export function inspectHtml(html: string, url: string) {
         /(^|\.)(instagram\.com|facebook\.com|linkedin\.com|tiktok\.com)$/.test(
           link.hostname,
         )
-      )
-        socialLinks.add(link.origin + link.pathname);
+      ) {
+        if (
+          element.tagName === "a" &&
+          link.pathname.length > 1 &&
+          link.href.length <= 400
+        )
+          socialLinks.add(link.origin + link.pathname);
+      }
       const provider =
         /(^|\.)(calendly\.com|acuityscheduling\.com|booksy\.com|vagaro\.com|zocdoc\.com|squareup\.com|schedulicity\.com)$/.test(
           link.hostname,
@@ -42,6 +97,9 @@ export function inspectHtml(html: string, url: string) {
   return {
     booking: bookingUrl ? ("detected" as const) : ("not_detected" as const),
     bookingUrl,
+    emails: [...emails].slice(0, 5),
+    phones: [...phones].slice(0, 5),
+    contactSource: new URL(url).origin + new URL(url).pathname,
     socialLinks: [...socialLinks].slice(0, 10),
     mobileViewport: Boolean(
       $('meta[name="viewport"]')

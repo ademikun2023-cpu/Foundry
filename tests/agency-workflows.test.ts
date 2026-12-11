@@ -118,6 +118,9 @@ test("agency database ownership, atomic job quotas, leases and NGN verification"
         b,
       ]),
     );
+    await assert.rejects(db.query("select allow_preview('a','b')"));
+    await assert.rejects(db.query("update audits set watch_next=now()"));
+    await assert.rejects(db.query("select set_watch($1,$1,true)", [a]));
     const input = JSON.stringify([
       { name: "One", website: "https://one.example", reviewCount: 999 },
       { name: "Two", website: "https://two.example" },
@@ -248,6 +251,30 @@ test("agency database ownership, atomic job quotas, leases and NGN verification"
       "select reserve_paystack_checkout($1,'ngn-payment','PLN_naira','starter','monthly','test@example.com')",
       [a],
     );
+    for (let i = 1; i <= 6; i++) {
+      const r = await db.query<{ ok: boolean }>(
+        "select allow_preview('visitor','example') ok",
+      );
+      assert.equal(r.rows[0].ok, i <= 5);
+    }
+    const websites = await db.query<{ id: string }>(
+      "insert into audits(user_id,payload) select $1,jsonb_build_object('business',jsonb_build_object('website','https://site'||i||'.example')) from generate_series(1,4) i returning id",
+      [a],
+    );
+    const toggle = (owner: string, i: number, enabled = true) =>
+      db.query("select set_watch($1,$2,$3)", [
+        owner,
+        websites.rows[i].id,
+        enabled,
+      ]);
+    await assert.rejects(toggle(b, 0), /Website required/);
+    await toggle(a, 0);
+    await toggle(a, 1);
+    await toggle(a, 2);
+    await toggle(a, 2);
+    await assert.rejects(toggle(a, 3), /Watch limit/);
+    await toggle(a, 1, false);
+    await toggle(a, 3);
     const pay = (amount: number, currency: string) =>
       db.query(
         "select apply_paystack_payment('ngn-payment',$1,'CUS_naira','PLN_naira','starter','monthly',$2,$3,now())",

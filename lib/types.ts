@@ -26,6 +26,9 @@ export type Metrics = {
   booking: "detected" | "not_detected" | "unknown";
   bookingUrl: string | null;
   socialLinks: string[];
+  emails?: string[];
+  phones?: string[];
+  contactSource?: string;
   reviewCount: number | null;
   reviewBenchmark: number | null;
 };
@@ -48,7 +51,14 @@ export type Finding = {
   severity: "opportunity" | "good" | "unknown";
   source: string;
 };
+export type Snapshot = Pick<
+  Metrics,
+  "performance" | "lcpMs" | "booking" | "https" | "mobileViewport"
+> & { at: string };
 export type Audit = {
+  watchNext?: string | null;
+  watchFailed?: boolean;
+  history?: Snapshot[];
   id: string;
   business: Business;
   createdAt: string;
@@ -102,6 +112,7 @@ export type Account = {
 };
 
 export type AgencyProfile = {
+  industry?: string;
   name: string;
   logo: string;
   service: string;
