@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DRAFT_TOPICS } from "./types";
 export const profileSchema = z.object({
   name: z.string().trim().min(2).max(100),
   logo: z
@@ -13,6 +14,7 @@ export const profileSchema = z.object({
   tone: z.enum(["friendly", "direct"]),
 });
 export const outreachSchema = z.object({
+  focus: z.enum(DRAFT_TOPICS).optional(),
   subject: z.string().max(200),
   email: z.string().max(6000),
   followUp: z.string().max(4000),

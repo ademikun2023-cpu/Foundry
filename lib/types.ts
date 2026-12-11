@@ -62,7 +62,20 @@ export type Audit = {
   demo?: boolean;
   followUpDate?: string | null;
 };
+export const DRAFT_TOPICS = [
+  "speed",
+  "reviews",
+  "booking",
+  "https",
+  "viewport",
+] as const;
+export type DraftTopic = (typeof DRAFT_TOPICS)[number];
+export type DraftOptions = Pick<AgencyProfile, "service" | "tone"> & {
+  focus?: DraftTopic;
+  useAI?: boolean;
+};
 export type Outreach = {
+  focus?: DraftTopic;
   subject: string;
   email: string;
   followUp: string;
