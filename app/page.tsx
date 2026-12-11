@@ -1,10 +1,5 @@
 import "./landing.css";
-import { landingHtml } from "./landing-html";
+import Landing from "@/components/landing";
 export default function Home() {
-  return (
-    <div
-      className="landing-page"
-      dangerouslySetInnerHTML={{ __html: landingHtml }}
-    />
-  );
+  return <Landing />;
 }
