@@ -240,6 +240,45 @@ export default function Report({
                 </article>
               ))}
             </div>
+            <section className="hub-card contact-panel no-print">
+              <h3>Public contact links</h3>
+              {audit.metrics.emails?.map((email) => (
+                <a key={email} href={"mailto:" + email}>
+                  {email}
+                </a>
+              ))}
+              {audit.metrics.phones?.map((phone) => (
+                <a key={phone} href={"tel:" + phone}>
+                  {phone}
+                </a>
+              ))}
+              {audit.metrics.socialLinks.map((link) => (
+                <a
+                  key={link}
+                  href={link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {link}
+                </a>
+              ))}
+              {!audit.metrics.emails?.length &&
+                !audit.metrics.phones?.length &&
+                !audit.metrics.socialLinks.length && (
+                  <p>
+                    {audit.metrics.contactSource
+                      ? "No public contact links detected on this page."
+                      : "Contact check unavailable. Run a new audit to check again."}
+                  </p>
+                )}
+              {audit.metrics.contactSource && (
+                <small>
+                  {audit.demo
+                    ? "Fictional example"
+                    : "Source: " + audit.metrics.contactSource}
+                </small>
+              )}
+            </section>
             <section className="score-explainer">
               <h3>A score you can inspect</h3>
               <p>
@@ -270,21 +309,6 @@ export default function Report({
               {audit.warnings.map((w) => (
                 <p key={w}>{w}</p>
               ))}
-              {audit.metrics.socialLinks.length > 0 && (
-                <p>
-                  Public social links found:{" "}
-                  {audit.metrics.socialLinks.map((link) => (
-                    <a
-                      key={link}
-                      href={link}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {new URL(link).hostname}{" "}
-                    </a>
-                  ))}
-                </p>
-              )}
               {audit.business.mapsUrl && (
                 <p>
                   <a

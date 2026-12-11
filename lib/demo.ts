@@ -47,6 +47,13 @@ export function demoAudits(): Audit[] {
       booking: b.booking ? "detected" : "not_detected",
       bookingUrl: b.booking ? "https://example.com/book" : null,
       socialLinks: [],
+      emails: [
+        "hello@" +
+          ["harbor", "oakline", "evergreen", "clearwater"][i] +
+          ".example",
+      ],
+      phones: ["+1305555010" + i],
+      contactSource: "https://example.com",
       reviewCount: b.reviews,
       reviewBenchmark: b.benchmark,
     };
@@ -66,6 +73,19 @@ export function demoAudits(): Audit[] {
       metrics,
       scoring: scoreOpportunity(metrics),
       demo: true,
+      history:
+        i === 0
+          ? [
+              {
+                at: "2026-10-19T09:00:00.000Z",
+                performance: 48,
+                lcpMs: 6900,
+                https: true,
+                mobileViewport: true,
+                booking: "not_detected",
+              },
+            ]
+          : [],
       findings: [
         {
           title: "Mobile performance",

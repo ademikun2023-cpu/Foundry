@@ -6,14 +6,14 @@ export async function GET(req: Request) {
     const { db } = await authenticate(req);
     const { data, error } = await db
       .from("agency_profiles")
-      .select("name,logo,service,tone")
+      .select("name,logo,service,tone,industry")
       .maybeSingle();
     if (error)
       throw new ApiError(
         503,
         "Your agency settings could not be loaded. Please retry.",
       );
-    return json({ profile: data || defaultProfile });
+    return json({ profile: data || defaultProfile, configured: Boolean(data) });
   });
 }
 export async function PUT(req: Request) {

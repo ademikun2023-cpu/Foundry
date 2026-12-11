@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { DRAFT_TOPICS } from "./types";
 export const profileSchema = z.object({
+  industry: z.string().trim().max(100).optional(),
   name: z.string().trim().min(2).max(100),
   logo: z
     .string()

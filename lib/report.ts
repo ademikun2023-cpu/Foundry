@@ -20,11 +20,17 @@ export function publicAudit(a: Audit): Audit {
     id,
   } = a;
   const { sourceToken: _proof, ...publicBusiness } = business;
+  const {
+    emails: _emails,
+    phones: _phones,
+    contactSource: _source,
+    ...sharedMetrics
+  } = metrics;
   return {
     id,
     business: publicBusiness,
     createdAt,
-    metrics,
+    metrics: sharedMetrics,
     scoring,
     findings,
     warnings,
