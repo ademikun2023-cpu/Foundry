@@ -113,34 +113,14 @@ hr {
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
-  font-size: 25px;
-  font-weight: 800;
-  letter-spacing: -1.1px;
-  color: #211c21;
+  font-size: 27px;
+  flex-shrink: 0;
 }
-.brand-dot {
-  color: var(--rose);
-  margin-left: -9px;
-}
-.brand-mark {
-  position: relative;
-  background: var(--rose);
-  width: 22px;
-  height: 22px;
-  display: inline-block;
-  border-radius: 6px 6px 6px 2px;
-  margin-right: 2px;
-}
-.brand-mark:after {
-  content: "";
-  position: absolute;
-  bottom: -4px;
-  right: -4px;
-  background: var(--rose);
-  width: 9px;
-  height: 9px;
-  border-radius: 3px 3px 3px 1px;
+.foundry-wordmark {
+  display: block;
+  width: auto;
+  height: 1em;
+  flex-shrink: 0;
 }
 .btn {
   display: inline-flex;
@@ -833,11 +813,8 @@ hr {
   color: #b8a6b3;
   font-size: 9px;
 }
-.workspace-footer > span:first-child {
-  font-size: 14px;
-  letter-spacing: -0.5px;
-  font-weight: 750;
-  color: #aa8b9c;
+.workspace-footer .foundry-wordmark {
+  height: 16px;
 }
 .count-pill {
   display: inline-block;

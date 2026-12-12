@@ -494,20 +494,8 @@
   padding: 17px 21px;
   gap: 12px;
 }
-.preview-toolbar > span:first-child {
-  font-size: 17px;
-  font-weight: 750;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  letter-spacing: -0.5px;
-}
-.mini-brand {
-  display: inline-block;
-  width: 13px;
-  height: 13px;
-  background: var(--rose);
-  border-radius: 4px 4px 4px 0;
+.preview-toolbar .foundry-wordmark {
+  height: 17px;
 }
 .preview-toolbar > span:last-child {
   font-size: 11px;

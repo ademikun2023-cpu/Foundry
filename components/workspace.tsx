@@ -45,7 +45,7 @@ import type {
 } from "@/lib/types";
 import { STAGES } from "@/lib/types";
 import { Setup, Overview, Research } from "./agency-hub";
-import Brand from "./brand";
+import Brand, { Wordmark } from "./brand";
 import AgencySettings from "./agency-settings";
 import AuditQueue from "./audit-queue";
 import {
@@ -635,7 +635,9 @@ export default function Workspace() {
           </div>
           <div className="account-row">
             <span className="avatar">
-              {session?.user.email?.[0]?.toUpperCase() || "F"}
+              {session?.user.email?.[0]?.toUpperCase() || (
+                <Image src="/icon.svg" alt="" width={34} height={34} unoptimized />
+              )}
             </span>
             <div>
               <strong>
@@ -1472,9 +1474,7 @@ export default function Workspace() {
             </>
           )}
           <footer className="workspace-footer">
-            <span>
-              foundry<span className="rose-text">.</span>
-            </span>
+            <Wordmark />
             <span>Evidence first. Opportunity next.</span>
           </footer>
         </main>

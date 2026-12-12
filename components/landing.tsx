@@ -27,7 +27,7 @@ import {
   X,
 } from "lucide-react";
 import PublicCheck from "./public-check";
-import Brand from "./brand";
+import Brand, { Wordmark } from "./brand";
 
 const steps = [
   {
@@ -296,10 +296,7 @@ export default function Landing() {
               </div>
               <div className="product-preview">
                 <div className="preview-toolbar">
-                  <span>
-                    <span className="mini-brand" />
-                    foundry.
-                  </span>
+                  <Wordmark />
                   <span>Sample workspace</span>
                 </div>
                 {step === 0 ? (
