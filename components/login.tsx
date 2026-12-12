@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { isAuthRetryableFetchError } from "@supabase/supabase-js";
+import { isAuthError, isAuthRetryableFetchError } from "@supabase/supabase-js";
 import {
   Eye,
   EyeOff,
@@ -31,6 +31,15 @@ export default function Login() {
     [message, setMessage] = useState(""),
     [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [cooldown, setCooldown] = useState("");
+  const emailAction = mode === "signup" || mode === "reset";
+  const requestKey = `${mode}:${email.trim().toLowerCase()}`;
+  const paused = cooldown === requestKey;
+  useEffect(() => {
+    if (!cooldown) return;
+    const timer = window.setTimeout(() => setCooldown(""), 60_000);
+    return () => window.clearTimeout(timer);
+  }, [cooldown]);
   const db = browserDb();
   useEffect(() => {
     const sub = db?.auth.onAuthStateChange((event) => {
@@ -40,6 +49,7 @@ export default function Login() {
   }, [db]);
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (busy || paused) return;
     setError("");
     setMessage("");
     if (!db) {
@@ -55,6 +65,7 @@ export default function Login() {
           redirectTo: `${location.origin}/login?reset=1`,
         });
         if (error) throw error;
+        setCooldown(requestKey);
         setMessage(
           "If an account exists for this address, a reset link will arrive shortly.",
         );
@@ -70,15 +81,26 @@ export default function Login() {
         });
         if (error) throw error;
         if (data.session) location.assign("/dashboard");
-        else
-          setMessage("Check your email to confirm your account, then sign in.");
+        else {
+          setCooldown(requestKey);
+          setMessage("Check your inbox and spam folder for your confirmation link, then sign in.");
+        }
       } else {
         const { error } = await db.auth.signInWithPassword({ email, password });
         if (error) throw error;
         location.assign("/dashboard");
       }
     } catch (e) {
-      if (isAuthRetryableFetchError(e)) {
+      if (
+        emailAction && isAuthError(e) &&
+        (e.code === "over_email_send_rate_limit" || e.status === 429 ||
+          /email rate limit exceeded/i.test(e.message))
+      ) {
+        setCooldown(requestKey);
+        setError(
+          "We couldn’t send an email right now. Check your inbox and spam folder for an earlier link. If nothing arrived, please try again later.",
+        );
+      } else if (isAuthRetryableFetchError(e)) {
         setError(
           navigator.onLine === false
             ? "You’re offline. Reconnect to the internet and try again."
@@ -169,7 +191,12 @@ export default function Login() {
                 <input
                   type="email"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  disabled={busy}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    setMessage("");
+                    setError("");
+                  }}
                   placeholder="you@agency.com"
                   autoComplete="email"
                   required
@@ -216,13 +243,15 @@ export default function Login() {
                 {message}
               </div>
             )}
-            <button className="btn primary full" disabled={busy || !db}>
+            <button className="btn primary full" disabled={busy || paused || !db}>
               {busy ? (
                 <LoaderCircle className="spin" size={16} />
               ) : (
                 <Mail size={16} />
               )}{" "}
-              {mode === "signup"
+              {paused
+                ? "Please wait before retrying"
+                : mode === "signup"
                 ? "Create account"
                 : mode === "reset"
                   ? "Send reset link"
@@ -255,6 +284,11 @@ export default function Login() {
               >
                 Forgot password?
               </button>
+            )}
+            {emailAction && (error || message || paused) && (
+              <a href="/#free-audit" className="auth-sample-link">
+                <Gauge size={17} /> Run a free audit without signing up
+              </a>
             )}
             <a href="/dashboard" className="auth-sample-link">
               <Layers3 size={17} /> Explore the sample workspace
