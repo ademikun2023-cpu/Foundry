@@ -1,0 +1,202 @@
+.daily {
+  margin-top: 24px;
+  min-width: 0;
+}
+.daily-nav,
+.daily-nav > div,
+.daily-nav button,
+.goal-line span,
+.deal-check,
+.goal-line small {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.daily-nav {
+  justify-content: space-between;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 10px;
+}
+.daily-nav button {
+  font-weight: 600;
+  color: #766871;
+  font-size: 14px;
+  min-height: 42px;
+  padding: 0 15px;
+  border-radius: 30px;
+  transition: background 0.2s;
+}
+.daily-nav button:hover,
+.daily-nav .daily-bell[aria-expanded="true"] {
+  background: #faedf1;
+  color: var(--rose-dark);
+}
+.daily-nav button[aria-pressed="true"] {
+  background: #251f24;
+  color: white;
+}
+.daily-bell b {
+  background: var(--rose-dark);
+  color: white;
+  padding: 3px 7px;
+  border-radius: 20px;
+  font-size: 12px;
+}
+.daily-grid,
+.pipeline-value,
+.week-stats,
+.deal-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 16px;
+}
+.daily-grid .hub-card {
+  animation: daily-rise 0.3s ease-out;
+}
+.daily-grid .hub-row:last-child {
+  padding-bottom: 4px;
+}
+.daily .hub-row:hover strong,
+.lead-list .text-link {
+  color: var(--rose-dark);
+}
+.daily .hub-row svg {
+  flex: none;
+}
+.daily-goals {
+  background: linear-gradient(124deg, #fff9f7, #f9e6ec);
+  border-color: #eed9df;
+}
+.goal-line {
+  margin: 19px 0;
+  font-size: 14px;
+}
+.goal-line span {
+  justify-content: space-between;
+}
+.goal-line progress {
+  display: block;
+  appearance: none;
+  border: none;
+  border-radius: 6px;
+  height: 8px;
+  width: 100%;
+  margin-top: 10px;
+  overflow: hidden;
+  background: #e9d5dc;
+  color: var(--rose-dark);
+}
+.goal-line progress::-webkit-progress-bar {
+  background: #e9d5dc;
+}
+.goal-line progress::-webkit-progress-value {
+  background: var(--rose-dark);
+  border-radius: 6px;
+}
+.goal-line progress::-moz-progress-bar {
+  background: var(--rose-dark);
+}
+.goal-line small {
+  display: flex;
+  margin: 6px 0;
+  color: #21634d;
+}
+.pipeline-value,
+.week-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 16px 0;
+  font-size: 14px;
+}
+.pipeline-value strong,
+.week-stats strong {
+  display: block;
+  font:
+    normal 30px/1.15 Georgia,
+    serif;
+  letter-spacing: -0.045em;
+  margin-top: 7px;
+}
+.pipeline-value small {
+  grid-column: 1/-1;
+}
+.daily-alerts,
+.lead-list,
+.import-preview {
+  max-height: 385px;
+  overflow: auto;
+  margin-bottom: 15px;
+}
+.lead-list small,
+.writing-brief small {
+  display: block;
+  color: #756773;
+  line-height: 1.55;
+  font-weight: 400;
+}
+.lead-list .deal-check,
+.prospect-edit label.deal-check {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.deal-check input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  accent-color: var(--rose-dark);
+}
+.deal-fields {
+  align-items: end;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.writing-brief textarea {
+  display: block;
+  width: 100%;
+  margin: 8px 0;
+}
+@keyframes daily-rise {
+  from {
+    opacity: 0.6;
+    transform: translateY(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .daily-grid .hub-card {
+    animation: none;
+  }
+}
+@media (max-width: 900px) {
+  .daily-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pipeline-value,
+  .week-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .daily-nav > div,
+  .daily-nav {
+    gap: 2px;
+  }
+  .daily-nav button {
+    padding: 0 8px;
+    font-size: 12px;
+    gap: 4px;
+  }
+  .daily-nav > div svg {
+    display: none;
+  }
+  .deal-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .daily-nav {
+    flex-wrap: wrap;
+  }
+  .pipeline-value strong {
+    font-size: 23px;
+  }
+}

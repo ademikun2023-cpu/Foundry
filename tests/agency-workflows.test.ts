@@ -233,7 +233,65 @@ test("agency database ownership, atomic job quotas, leases and NGN verification"
         JSON.stringify({ audit: publicAudit(audit) }),
       ],
     );
+    const link = "a".repeat(64);
+    await db.query("select record_report_open($1)", [link]);
+    await db.query("select record_report_open($1)", [link]);
+    assert.equal(
+      (await db.query<{ opens: number }>("select opens from report_shares"))
+        .rows[0].opens,
+      1,
+    );
+    await db.query(
+      "update report_shares set expires_at=now()-interval '1 hour',last_opened=null",
+    );
+    await db.query("select record_report_open($1)", [link]);
+    assert.equal(
+      (await db.query<{ opens: number }>("select opens from report_shares"))
+        .rows[0].opens,
+      1,
+    );
+    const csv = JSON.stringify([
+      { name: "New website", website: "https://brandnew.example/" },
+    ]);
+    for (const expected of [1, 0])
+      assert.equal(
+        (await db.query<{ n: number }>("select save_leads($1,$2) n", [a, csv]))
+          .rows[0].n,
+        expected,
+      );
+    await db.exec(`set role authenticated;set request.jwt.claim.sub='${a}'`);
+    await assert.rejects(db.query("select record_report_open($1)", [link]));
+    await db.query(
+      "update audits set stage='Closed',won=true,deal_amount=100.75 where id=$1",
+      [job.id],
+    );
+    assert.equal(
+      (await db.query("select id from audits where won and won_at is not null"))
+        .rows.length,
+      1,
+    );
+    await db.query("update audits set stage='Interested' where id=$1", [
+      job.id,
+    ]);
+    assert.equal(
+      (await db.query("select id from audits where won or won_at is not null"))
+        .rows.length,
+      0,
+    );
+    assert.equal(
+      (
+        await db.query(
+          "select id from prospect_events where kind='Report opened'",
+        )
+      ).rows.length,
+      1,
+    );
     await db.exec(`set role authenticated;set request.jwt.claim.sub='${b}'`);
+    assert.equal(
+      (await db.query("select * from prospect_events")).rows.length,
+      0,
+    );
+    assert.equal((await db.query("select * from lead_inbox")).rows.length, 0);
     assert.equal(
       (await db.query("select * from report_shares")).rows.length,
       0,

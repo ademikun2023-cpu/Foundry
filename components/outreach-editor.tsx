@@ -28,6 +28,7 @@ export default function OutreachEditor({
       audit.outreach?.service ?? profile.service,
     ),
     [focus, setFocus] = useState<DraftOptions["focus"]>(audit.outreach?.focus),
+    [instructions, setInstructions] = useState(""),
     [useAI, setUseAI] = useState(false),
     [tone, setTone] = useState(audit.outreach?.tone ?? profile.tone),
     [busy, setBusy] = useState(false),
@@ -127,16 +128,27 @@ export default function OutreachEditor({
           value={useAI ? "ai" : "template"}
           onChange={(value) => setUseAI(value === "ai")}
           options={[
-            { value: "template", label: "Template" },
-            { value: "ai", label: "AI-assisted" },
+            { value: "template", label: "Standard" },
+            { value: "ai", label: "Claude · Paid" },
           ]}
         />
       )}
       {requestAI && (
-        <p className="muted-copy">
-          Claude will receive the business name, selected finding, audit date,
-          service and tone. Your private notes stay here.
-        </p>
+        <label className="writing-brief">
+          Writing preferences
+          <textarea
+            rows={3}
+            maxLength={500}
+            disabled={busy}
+            value={instructions}
+            onChange={(e) => setInstructions(e.target.value)}
+            placeholder="Keep it conversational. Offer a quick screen recording instead of a call."
+          />
+          <small>
+            Claude will receive the business name, selected finding, audit date,
+            service, tone and these preferences. Your private notes stay here.
+          </small>
+        </label>
       )}
       <button
         className="btn primary"
@@ -154,6 +166,7 @@ export default function OutreachEditor({
               tone,
               focus: selected?.id,
               useAI: requestAI,
+              instructions: requestAI ? instructions : undefined,
             });
             setDraft(next);
             if (requestAI && next.source !== "ai")

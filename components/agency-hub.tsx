@@ -18,6 +18,7 @@ import { api } from "@/lib/client";
 import { bySite, changes, timeline, snapshot } from "@/lib/toolkit";
 import type { AgencyProfile, Audit, Snapshot } from "@/lib/types";
 import { localDate } from "@/lib/agency";
+import { GoalFields } from "./daily";
 import ChoiceGroup from "./choice-group";
 
 type HubProps = {
@@ -61,6 +62,7 @@ export function Setup({
   const [name, setName] = useState(
       profile.name === "Your agency" ? "" : profile.name,
     ),
+    [goals, setGoals] = useState(profile),
     [industry, setIndustry] = useState(profile.industry || ""),
     [service, setService] = useState(profile.service),
     [tone, setTone] = useState(profile.tone),
@@ -85,7 +87,7 @@ export function Setup({
           try {
             const { profile: p } = await api<{ profile: AgencyProfile }>(
               "/api/profile",
-              { ...profile, name, service, industry, tone },
+              { ...goals, name, service, industry, tone },
               "PUT",
             );
             save(p);
@@ -129,6 +131,7 @@ export function Setup({
               onChange={(e) => setService(e.target.value)}
             />
           </label>
+          <GoalFields value={goals} onChange={setGoals} />
         </div>
         <ChoiceGroup
           label="Outreach tone"
@@ -170,6 +173,7 @@ export function Setup({
   );
 }
 export function Overview({
+  children,
   profile,
   audits,
   open,
@@ -177,6 +181,7 @@ export function Overview({
   navigate,
   demo,
 }: HubProps & {
+  children: React.ReactNode;
   profile: AgencyProfile;
   navigate: (
     view: "settings" | "prospects" | "pipeline" | "watch" | "compare",
@@ -234,11 +239,14 @@ export function Overview({
                 : profile.name}
           </span>
           <h1>
-            At a <em>glance.</em>
+            Foundry <em>Daily.</em>
           </h1>
           <p>
             {profile.industry
-              ? profile.service + " for " + profile.industry
+              ? profile.service +
+                " for " +
+                profile.industry +
+                (profile.market ? " · " + profile.market : "")
               : "Your prospects, reports and next conversations."}
           </p>
         </div>
@@ -246,6 +254,7 @@ export function Overview({
           <ScanLine size={16} /> Audit a website
         </button>
       </div>
+      {children}
       <div className="hub-metrics">
         {metrics.map((m) => (
           <button key={m.title} onClick={m.action}>

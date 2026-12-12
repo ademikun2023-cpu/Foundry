@@ -28,7 +28,7 @@ export function csvRows(text: string): string[][] {
   if (row.some(Boolean)) rows.push(row);
   return rows;
 }
-export function importProspects(text: string): Business[] {
+export function importProspects(text: string, limit: 5 | 500 = 5): Business[] {
   if (text.length > 50000) throw new Error("Use a CSV smaller than 50 KB.");
   const rows = csvRows(text.replace(/^\uFEFF/, ""));
   const header = rows[0]?.map((x) => x.toLowerCase()) || [];
@@ -68,10 +68,14 @@ export function importProspects(text: string): Business[] {
         : urlIndex < 0 && row.length > 1
           ? row[0]
           : "") || url.hostname.replace(/^www\./, "");
+    if (url.href.length > 2048 || name.length < 2)
+      throw new Error(
+        `Row ${i + 1}: check the business name and website length.`,
+      );
     result.push({ name: name.slice(0, 180), website: url.href });
   }
   if (!result.length) throw new Error("Add at least one website.");
-  if (result.length > 5)
-    throw new Error("Import up to 5 unique websites per batch.");
+  if (result.length > limit)
+    throw new Error(`Import up to ${limit} unique websites per batch.`);
   return result;
 }

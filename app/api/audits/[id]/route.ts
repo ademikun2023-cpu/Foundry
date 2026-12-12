@@ -11,6 +11,17 @@ export async function PATCH(req: Request, context: Context) {
     const body = await readBody(
       req,
       z.object({
+        currency: z.enum(["USD", "NGN"]).optional(),
+        deal_amount: z
+          .number()
+          .nonnegative()
+          .max(99999999999.99)
+          .multipleOf(0.01)
+          .nullable()
+          .optional(),
+        won: z.boolean().optional(),
+        replied: z.boolean().optional(),
+        meeting: z.boolean().optional(),
         stage: z
           .enum(["New lead", "Contacted", "Interested", "Closed"])
           .optional(),
@@ -27,10 +38,10 @@ export async function PATCH(req: Request, context: Context) {
         ...(followUpDate !== undefined ? { follow_up_date: followUpDate } : {}),
       })
       .eq("id", id)
-      .select("id")
+      .select("id,won,won_at")
       .single();
     if (error || !data) throw new ApiError(404, "Audit not found.");
-    return json({ ok: true });
+    return json({ ok: true, won: data.won, won_at: data.won_at });
   });
 }
 export async function DELETE(req: Request, context: Context) {

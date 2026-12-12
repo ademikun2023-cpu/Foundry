@@ -12,11 +12,15 @@ import { importProspects } from "@/lib/import-prospects";
 import type { Audit, AuditJob, Business } from "@/lib/types";
 export default function AuditQueue({
   demo,
+  inbox,
+  reload,
   showForm,
   onAudits,
   onOpen,
 }: {
   demo: boolean;
+  inbox: Business[];
+  reload: () => void;
   showForm: boolean;
   onAudits: (a: Audit[]) => void;
   onOpen: (id: string) => void;
@@ -27,7 +31,11 @@ export default function AuditQueue({
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [busy, setBusy] = useState(false),
+    [chosen, setChosen] = useState<string[]>([]),
+    [filter, setFilter] = useState(""),
     [expanded, setExpanded] = useState(false);
+  const activeRef = useRef(false);
+  const inboxRequest = useRef<string | null>(null);
   const requestId = useRef<string | null>(null),
     previous = useRef(""),
     onAuditsRef = useRef(onAudits),
@@ -44,9 +52,9 @@ export default function AuditQueue({
       .map((j) => j.id)
       .join();
     if (signature !== previous.current) {
-      previous.current = signature;
       const { audits } = await api<{ audits: Audit[] }>("/api/audits");
-      onAuditsRef.current(audits);
+      previous.current = signature;
+      if (activeRef.current) onAuditsRef.current(audits);
     }
     return result.jobs;
   }, []);
@@ -55,6 +63,7 @@ export default function AuditQueue({
       setJobs([]);
       return;
     }
+    activeRef.current = true;
     let active = true;
     async function sync() {
       if (!active || document.hidden) return;
@@ -78,6 +87,7 @@ export default function AuditQueue({
     };
     document.addEventListener("visibilitychange", visible);
     return () => {
+      activeRef.current = false;
       active = false;
       clearInterval(timer);
       document.removeEventListener("visibilitychange", visible);
@@ -104,6 +114,7 @@ export default function AuditQueue({
   const running = jobs.filter(
     (j) => j.status === "running" || j.status === "queued",
   );
+  const selected = inbox.filter((b) => chosen.includes(b.website!));
   const visible = jobs
     .filter((j) => j.status !== "completed" || jobs.indexOf(j) < 5)
     .slice(0, 10);
@@ -120,7 +131,7 @@ export default function AuditQueue({
             <div>
               <span className="eyebrow">LESS COPYING. MORE PROSPECTING.</span>
               <h2>Audit a list of websites.</h2>
-              <p>Paste URLs or import a CSV. Up to 5 websites per batch.</p>
+              <p>Save up to 500 leads from a CSV. Audit up to 5 at a time.</p>
             </div>
             <button
               className="btn"
@@ -179,7 +190,7 @@ export default function AuditQueue({
                   className="btn"
                   onClick={() => {
                     try {
-                      setPreview(importProspects(text));
+                      setPreview(importProspects(text, 500));
                       setError("");
                     } catch (e) {
                       setError((e as Error).message);
@@ -200,48 +211,161 @@ export default function AuditQueue({
                       </li>
                     ))}
                   </ul>
+                  {!demo && (
+                    <button
+                      className="btn primary"
+                      disabled={busy}
+                      onClick={() =>
+                        action(async () => {
+                          const { added } = await api<{ added: number }>(
+                            "/api/daily",
+                            { text },
+                          );
+                          setNotice(
+                            added +
+                              " added to your inbox. " +
+                              (preview.length - added) +
+                              " already imported or audited.",
+                          );
+                          updateText("");
+                          setExpanded(false);
+                          reload();
+                        })
+                      }
+                    >
+                      Save {preview.length} to inbox · no credits
+                    </button>
+                  )}
                   {demo ? (
                     <a className="btn primary" href="/login?mode=signup">
                       Create your free account
                       <ArrowRight size={16} />
                     </a>
                   ) : (
-                    <button
-                      className="btn primary"
-                      disabled={busy || running.length > 0}
-                      onClick={() =>
-                        action(async () => {
-                          requestId.current ??= crypto.randomUUID();
-                          await api("/api/jobs", {
-                            action: "create",
-                            requestId: requestId.current,
-                            businesses: preview,
-                          });
-                          setNotice(
-                            `${preview.length} websites queued. You can leave this page; progress is saved.`,
-                          );
-                          setText("");
-                          setPreview([]);
-                          requestId.current = null;
-                        })
-                      }
-                    >
-                      {busy ? (
-                        <LoaderCircle className="spin" size={16} />
-                      ) : (
-                        <ArrowRight size={16} />
-                      )}
-                      Queue {preview.length} audits
-                    </button>
+                    preview.length <= 5 && (
+                      <button
+                        className="btn primary"
+                        disabled={busy || running.length > 0}
+                        onClick={() =>
+                          action(async () => {
+                            requestId.current ??= crypto.randomUUID();
+                            await api("/api/jobs", {
+                              action: "create",
+                              requestId: requestId.current,
+                              businesses: preview,
+                            });
+                            setNotice(
+                              `${preview.length} websites queued. You can leave this page; progress is saved.`,
+                            );
+                            setText("");
+                            setPreview([]);
+                            requestId.current = null;
+                          })
+                        }
+                      >
+                        {busy ? (
+                          <LoaderCircle className="spin" size={16} />
+                        ) : (
+                          <ArrowRight size={16} />
+                        )}
+                        Queue {preview.length} audits
+                      </button>
+                    )
                   )}
                   <small>
-                    Each website uses one audit credit. Duplicate URLs in this
-                    import are removed.
+                    Only queued websites use audit credits. Duplicate URLs in
+                    this import are removed.
                   </small>
                 </>
               )}
             </div>
           )}
+        </section>
+      )}
+      {!demo && inbox.length > 0 && (
+        <section className="queue-card">
+          <div className="section-heading">
+            <div>
+              <h2>Lead inbox · {inbox.length}</h2>
+              <p>Pick up to five websites. Completed audits leave the inbox.</p>
+            </div>
+            <button
+              className="btn primary"
+              disabled={!selected.length || busy || !!running.length}
+              onClick={() =>
+                action(async () => {
+                  inboxRequest.current ??= crypto.randomUUID();
+                  await api("/api/jobs", {
+                    action: "create",
+                    requestId: inboxRequest.current,
+                    businesses: selected,
+                  });
+                  setNotice(
+                    selected.length + " queued. See audit activity below.",
+                  );
+                  setChosen([]);
+                  inboxRequest.current = null;
+                })
+              }
+            >
+              Audit selected · {selected.length} credits
+            </button>
+          </div>
+          <input
+            aria-label="Filter leads"
+            value={filter}
+            placeholder="Search imported leads"
+            onChange={(e) => setFilter(e.target.value)}
+          />
+          <div className="lead-list">
+            {inbox
+              .filter((b) =>
+                (b.name + " " + b.website)
+                  .toLowerCase()
+                  .includes(filter.toLowerCase()),
+              )
+              .map((b) => {
+                const url = b.website!,
+                  checked = selected.includes(b);
+                return (
+                  <div className="hub-row" key={url}>
+                    <label className="deal-check">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        disabled={busy || (!checked && selected.length >= 5)}
+                        onChange={() => {
+                          inboxRequest.current = null;
+                          setChosen(
+                            checked
+                              ? chosen.filter((v) => v !== url)
+                              : [...chosen, url],
+                          );
+                        }}
+                      />
+                      <span>
+                        {b.name}
+                        <small>{url}</small>
+                      </span>
+                    </label>
+                    <button
+                      className="text-link"
+                      disabled={busy || !!running.length}
+                      onClick={() =>
+                        action(async () => {
+                          await api("/api/daily", { website: url }, "DELETE");
+                          setChosen(chosen.filter((v) => v !== url));
+                          inboxRequest.current = null;
+                          reload();
+                        })
+                      }
+                    >
+                      Remove
+                    </button>
+                  </div>
+                );
+              })}
+          </div>
         </section>
       )}
       {error && (

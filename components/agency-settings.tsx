@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Check, Upload } from "lucide-react";
 import { api } from "@/lib/client";
 import type { AgencyProfile } from "@/lib/types";
+import { GoalFields } from "./daily";
 import ChoiceGroup from "./choice-group";
 export default function AgencySettings({
   profile,
@@ -136,6 +137,7 @@ export default function AgencySettings({
             onChange={(e) => onChange({ ...profile, industry: e.target.value })}
           />
         </label>
+        <GoalFields value={profile} onChange={onChange} />
         <ChoiceGroup<AgencyProfile["tone"]>
           label="Outreach tone"
           value={profile.tone}

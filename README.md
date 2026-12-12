@@ -23,6 +23,8 @@ Open `http://localhost:3000`. No keys are required to explore `/dashboard` with 
 - Original landing-page visual direction, with working navigation into the workspace. Unsupported marketing statistics and the fake waitlist success message are removed from the served landing page.
 - Email/password sign-up, email confirmation, sign-in, reset and sign-out through Supabase Auth.
 - Google Places text search by business type and location (up to 10 results per search).
+- Foundry Daily prioritises due follow-ups and measured findings. Weekly reports use the last seven local calendar days. Stages, meetings, replies and won deals are recorded by the user. Shared link opens are anonymous and throttled per link (30 seconds), not unique readers.
+- Import up to 500 pending leads (50 KB) before choosing audit batches. Saving leads alone does not consume credits. Optional Places discovery runs on opening Daily, once per UTC day per opted-in browser when enabled.
 - Individual audits, search-result batches, and persisted background imports of up to 5 website URLs/CSV rows per batch.
 - Direct website audit for an existing prospect.
 - Lighthouse mobile performance and lab Largest Contentful Paint via PageSpeed Insights.

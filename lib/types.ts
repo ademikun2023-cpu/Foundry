@@ -55,7 +55,16 @@ export type Snapshot = Pick<
   Metrics,
   "performance" | "lcpMs" | "booking" | "https" | "mobileViewport"
 > & { at: string };
-export type Audit = {
+export type Activity = { audit_id: string; at: string; kind: string };
+export type Deal = {
+  deal_amount?: number | null;
+  currency?: "NGN" | "USD";
+  won?: boolean;
+  replied?: boolean;
+  meeting?: boolean;
+};
+export type Audit = Deal & {
+  won_at?: string | null;
   watchNext?: string | null;
   watchFailed?: boolean;
   history?: Snapshot[];
@@ -83,6 +92,7 @@ export type DraftTopic = (typeof DRAFT_TOPICS)[number];
 export type DraftOptions = Pick<AgencyProfile, "service" | "tone"> & {
   focus?: DraftTopic;
   useAI?: boolean;
+  instructions?: string;
 };
 export type Outreach = {
   focus?: DraftTopic;
@@ -112,6 +122,9 @@ export type Account = {
 };
 
 export type AgencyProfile = {
+  market?: string;
+  daily_goal?: number;
+  monthly_goal?: number;
   industry?: string;
   name: string;
   logo: string;
@@ -134,7 +147,7 @@ export type AuditJob = {
   started_at: string | null;
   attempts: number;
 };
-export type AuditChanges = {
+export type AuditChanges = Deal & {
   stage?: Stage;
   notes?: string;
   followUpDate?: string | null;

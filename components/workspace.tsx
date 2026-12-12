@@ -55,6 +55,9 @@ import {
   type AuditChanges,
 } from "@/lib/types";
 import { isFollowUpDue } from "@/lib/agency";
+import Discovery from "./daily-discovery";
+import { Daily, PipelineValue } from "./daily";
+import { money, type DailyData } from "@/lib/daily";
 import Report from "./report";
 import { PricingCards } from "./pricing";
 import ChoiceGroup from "./choice-group";
@@ -161,6 +164,36 @@ export default function Workspace() {
     };
   }, [mobile]);
   const demo = !session;
+  const [daily, setDaily] = useState<DailyData>({ events: [], inbox: [] });
+  const [dailyError, setDailyError] = useState("");
+  const [tick, setTick] = useState(0);
+  const reloadDaily = () => setTick((n) => n + 1);
+  useEffect(() => {
+    if (loading || demo || selected) return;
+    let active = true;
+    function refresh() {
+      if (document.hidden) return;
+      api<DailyData>("/api/daily")
+        .then((d) => {
+          if (active) {
+            setDaily(d);
+            setDailyError("");
+          }
+        })
+        .catch(() => {
+          if (active)
+            setDailyError("Activity and lead inbox could not refresh.");
+        });
+    }
+    refresh();
+    const timer = setInterval(refresh, 120000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [session?.user.id, loading, selected, view, tick]);
   const agency = profile.name;
   const due = audits
     .filter((a) => isFollowUpDue(a))
@@ -226,6 +259,8 @@ export default function Workspace() {
     setSelected(null);
     setBusinesses([]);
     setSearched(false);
+    setDailyError("");
+    setDaily({ events: [], inbox: [] });
     setAccount(null);
     setProfile(defaultProfile);
     setSetupFor(null);
@@ -236,6 +271,7 @@ export default function Workspace() {
         .then((r) => {
           if (!active) return;
           setProfile(r.profile);
+          if (r.profile.market && !params.get("q")) setCity(r.profile.market);
           if (r.profile.industry && !params.get("q"))
             setNiche(r.profile.industry);
           if (!r.configured) {
@@ -390,8 +426,41 @@ export default function Workspace() {
       );
     });
   }
-  async function update(id: string, changes: AuditChanges) {
-    if (!demo) await api(`/api/audits/${id}`, changes, "PATCH");
+  async function update(id: string, input: AuditChanges) {
+    let changes: AuditChanges & Pick<Audit, "won_at"> = { ...input };
+    if (!demo) {
+      const result = await api<Pick<Audit, "won" | "won_at">>(
+        `/api/audits/${id}`,
+        changes,
+        "PATCH",
+      );
+      changes = { ...changes, won: result.won, won_at: result.won_at };
+    } else {
+      if (changes.stage && changes.stage !== "Closed") changes.won = false;
+      if (changes.won !== undefined)
+        changes.won_at = changes.won ? new Date().toISOString() : null;
+      const kind =
+        changes.stage ||
+        (changes.won
+          ? "Deal won"
+          : changes.replied
+            ? "Reply received"
+            : changes.meeting
+              ? "Meeting booked"
+              : changes.outreach
+                ? "Draft saved"
+                : changes.followUpDate
+                  ? "Follow-up scheduled"
+                  : "");
+      if (kind)
+        setDaily((d) => ({
+          ...d,
+          events: [
+            { at: new Date().toISOString(), kind, audit_id: id },
+            ...d.events,
+          ],
+        }));
+    }
     const next = audits.map((a) => (a.id === id ? { ...a, ...changes } : a));
     saveAudits(next);
   }
@@ -439,6 +508,11 @@ export default function Workspace() {
         "Opportunity score",
         "Evidence coverage",
         "Stage",
+        "Deal value",
+        "Currency",
+        "Won",
+        "Replied",
+        "Meeting booked",
         "Audited at",
         "Follow-up date",
         "Sample",
@@ -452,6 +526,11 @@ export default function Workspace() {
         a.scoring.score,
         a.scoring.coverage,
         a.stage,
+        a.deal_amount ?? "",
+        a.currency || "USD",
+        a.won ? "Yes" : "No",
+        a.replied ? "Yes" : "No",
+        a.meeting ? "Yes" : "No",
         a.createdAt,
         a.followUpDate || "",
         a.demo ? "Yes" : "No",
@@ -527,7 +606,7 @@ export default function Workspace() {
     setError("");
   }
   const navs = [
-    { key: "overview" as View, label: "Overview", icon: House },
+    { key: "overview" as View, label: "Daily", icon: House },
     {
       key: "discover" as View,
       label: config.search ? "Discover" : "Website audits",
@@ -636,7 +715,13 @@ export default function Workspace() {
           <div className="account-row">
             <span className="avatar">
               {session?.user.email?.[0]?.toUpperCase() || (
-                <Image src="/icon.svg" alt="" width={34} height={34} unoptimized />
+                <Image
+                  src="/icon.svg"
+                  alt=""
+                  width={34}
+                  height={34}
+                  unoptimized
+                />
               )}
             </span>
             <div>
@@ -738,6 +823,7 @@ export default function Workspace() {
                     profile={profile}
                     save={(p) => {
                       setProfile(p);
+                      if (p.market) setCity(p.market);
                       setNiche(p.industry || "Plumber");
                       setSetupFor(null);
                       setNotice(
@@ -755,6 +841,14 @@ export default function Workspace() {
                     }}
                   />
                 )}
+              {dailyError && (
+                <div className="error" role="alert">
+                  {dailyError}{" "}
+                  <button className="text-link" onClick={reloadDaily}>
+                    Retry
+                  </button>
+                </div>
+              )}
               {view === "overview" && (
                 <Overview
                   profile={profile}
@@ -763,7 +857,37 @@ export default function Workspace() {
                   open={setSelected}
                   start={startAudit}
                   navigate={nav}
-                />
+                >
+                  <Daily
+                    key={session?.user.id || "demo"}
+                    user={session?.user.id || "demo"}
+                    data={daily}
+                    profile={profile}
+                    audits={audits}
+                    open={setSelected}
+                    settings={() => nav("settings")}
+                    start={startAudit}
+                    pick={(b) => {
+                      setBusinessName(b.name);
+                      setWebsite(b.website || "");
+                      startAudit();
+                    }}
+                  />
+                  {session &&
+                    config.search &&
+                    profile.industry &&
+                    profile.market && (
+                      <Discovery
+                        key={session.user.id}
+                        user={session.user.id}
+                        city={profile.market}
+                        niche={profile.industry}
+                        audits={audits}
+                        busy={!!busy}
+                        onAudit={auditBusiness}
+                      />
+                    )}
+                </Overview>
               )}
               {(view === "compare" || view === "watch") && (
                 <Research
@@ -939,9 +1063,16 @@ export default function Workspace() {
                     </section>
                   )}
                   <AuditQueue
+                    key={session?.user.id || "sample"}
                     demo={demo}
                     showForm={true}
-                    onAudits={setAudits}
+                    inbox={daily.inbox}
+                    reload={reloadDaily}
+                    onAudits={(rows) => {
+                      setAudits(rows);
+                      reloadDaily();
+                      void refreshAccount();
+                    }}
                     onOpen={setSelected}
                   />
                   {config.search && (
@@ -1278,6 +1409,7 @@ export default function Workspace() {
                       Find prospects
                     </button>
                   </div>
+                  <PipelineValue audits={audits} />
                   <div className="pipeline">
                     {STAGES.map((stage) => (
                       <section className="pipeline-column" key={stage}>
@@ -1305,6 +1437,13 @@ export default function Workspace() {
                                 <Score value={a.scoring.score} />
                               </div>
                               <h3>{a.business.name}</h3>
+                              {a.deal_amount != null && (
+                                <b>
+                                  {money(a.deal_amount, a.currency)}
+                                  {a.won ? " · Won" : ""}
+                                </b>
+                              )}
+                              {a.meeting && <small> · Meeting booked</small>}
                               <p>
                                 {a.metrics.performance !== null
                                   ? `${a.metrics.performance}/100 mobile performance`
@@ -1353,6 +1492,7 @@ export default function Workspace() {
                       onChange={setProfile}
                       onSaved={() => {
                         setSetupFor(null);
+                        if (profile.market) setCity(profile.market);
                         setNiche(profile.industry || "Plumber");
                       }}
                       demo={demo}
@@ -1481,7 +1621,9 @@ export default function Workspace() {
       </div>
       {selectedAudit && (
         <Report
-          aiAvailable={!demo && config.ai}
+          aiAvailable={
+            !demo && config.ai && !!account && account.plan !== "free"
+          }
           key={selectedAudit.id}
           audit={selectedAudit}
           agency={agency}

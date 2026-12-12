@@ -24,7 +24,7 @@ Searches return up to 10 businesses, with a median comparison excluding each bus
 
 ## 3. Optional Claude outreach
 
-Set `ANTHROPIC_API_KEY` and an enabled model identifier in `ANTHROPIC_MODEL`. The provider receives the business name, audit findings, limitations and agency name. Keys remain on the server. Without these values, or if Claude fails or returns invalid output, Foundry returns an explicitly identified evidence-based template.
+Set `ANTHROPIC_API_KEY` and an enabled model identifier in `ANTHROPIC_MODEL`. Only active Starter, Growth and Agency accounts can request Claude. The provider receives the business name, audit date, selected finding and suggested action, service, tone and optional writing preferences. Private notes and contact lists are excluded. Keys remain on the server. Without these values, or if Claude fails or returns invalid output, Foundry returns an explicitly identified evidence-based template.
 
 ## 4. Paystack billing
 

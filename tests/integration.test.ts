@@ -15,6 +15,7 @@ test("search → signed audit → persisted report → outreach with simulated p
   };
   Object.assign(process.env, env);
   let saved: Audit | undefined;
+  let plan = "free";
   let draftStored = false;
   let suggestion =
     "I could outline a review request process. Would you like a sample?";
@@ -35,6 +36,8 @@ test("search → signed audit → persisted report → outreach with simulated p
           app_metadata: {},
           user_metadata: {},
         });
+      if (url.includes("/rest/v1/rpc/get_account"))
+        return Response.json({ plan });
       if (url.includes("/rest/v1/rpc/consume_usage")) {
         quotaCalls++;
         return Response.json({ allowed: true });
@@ -134,6 +137,7 @@ test("search → signed audit → persisted report → outreach with simulated p
           service: "Local SEO",
           focus,
           useAI,
+          instructions: useAI ? "Offer a short checklist" : undefined,
           reviewCount: 999,
         }),
       );
@@ -143,9 +147,16 @@ test("search → signed audit → persisted report → outreach with simulated p
     process.env.ANTHROPIC_API_KEY = "test-key";
     process.env.ANTHROPIC_MODEL = "test-model";
     saved!.notes = "private notes";
+    assert.equal((await requestDraft("reviews")).status, 403);
+    assert.equal(quotaCalls, before);
+    plan = "starter";
     await requestDraft("reviews", false);
     assert.equal(prompts.length, 0);
     const ai = (await (await requestDraft("reviews")).json()).outreach;
+    assert.equal(
+      JSON.parse(prompts[0]).writingPreferences,
+      "Offer a short checklist",
+    );
     assert.equal(ai.source, "ai");
     assert.match(ai.email, /10 Google reviews/);
     assert.match(ai.email, /100/);

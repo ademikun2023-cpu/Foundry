@@ -6,7 +6,7 @@ export async function GET(req: Request) {
     const { db } = await authenticate(req);
     const { data, error } = await db
       .from("agency_profiles")
-      .select("name,logo,service,tone,industry")
+      .select("name,logo,service,tone,industry,market,daily_goal,monthly_goal")
       .maybeSingle();
     if (error)
       throw new ApiError(

@@ -49,6 +49,9 @@ export default function Report({
   const [tab, setTab] = useState("evidence");
   const [notes, setNotes] = useState(audit.notes);
   const [followUpDate, setFollowUpDate] = useState(audit.followUpDate || "");
+  const [amount, setAmount] = useState(audit.deal_amount?.toString() ?? "");
+  const [currency, setCurrency] = useState(audit.currency ?? "USD");
+  const invalidAmount = !!amount && !/^\d{1,11}(\.\d{1,2})?$/.test(amount);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   useEffect(() => {
@@ -340,6 +343,73 @@ export default function Report({
                   label: stage,
                 }))}
               />
+              <div className="deal-fields">
+                <label>
+                  Deal value
+                  <input
+                    placeholder="0.00"
+                    inputMode="decimal"
+                    maxLength={14}
+                    value={amount}
+                    onChange={(e) => setAmount(e.target.value)}
+                  />
+                </label>
+                <ChoiceGroup
+                  label="Currency"
+                  value={currency}
+                  onChange={setCurrency}
+                  options={[
+                    { value: "USD", label: "USD" },
+                    { value: "NGN", label: "NGN" },
+                  ]}
+                />
+              </div>
+              {invalidAmount && (
+                <small>
+                  Enter a positive amount with up to two decimals, without
+                  commas.
+                </small>
+              )}
+              <label className="deal-check">
+                <input
+                  type="checkbox"
+                  disabled={!!busy}
+                  checked={!!audit.replied}
+                  onChange={(e) => {
+                    const replied = e.target.checked;
+                    void action("reply", () => onUpdate(audit.id, { replied }));
+                  }}
+                />
+                Reply received
+              </label>
+              <label className="deal-check">
+                <input
+                  type="checkbox"
+                  disabled={!!busy}
+                  checked={!!audit.meeting}
+                  onChange={(e) => {
+                    const meeting = e.target.checked;
+                    void action("meeting", () =>
+                      onUpdate(audit.id, { meeting }),
+                    );
+                  }}
+                />
+                Meeting booked
+              </label>
+              {audit.stage === "Closed" && (
+                <label className="deal-check">
+                  <input
+                    type="checkbox"
+                    disabled={!!busy}
+                    checked={!!audit.won}
+                    onChange={(e) => {
+                      const won = e.target.checked;
+                      void action("won", () => onUpdate(audit.id, { won }));
+                    }}
+                  />
+                  Won this client · count as won revenue
+                </label>
+              )}
               <label>
                 Follow-up date
                 <input
@@ -367,13 +437,18 @@ export default function Report({
                   className="btn"
                   disabled={
                     Boolean(busy) ||
-                    (notes === audit.notes &&
+                    invalidAmount ||
+                    (amount === (audit.deal_amount?.toString() ?? "") &&
+                      currency === (audit.currency ?? "USD") &&
+                      notes === audit.notes &&
                       followUpDate === (audit.followUpDate || ""))
                   }
                   onClick={() =>
                     action("save", () =>
                       onUpdate(audit.id, {
                         notes,
+                        currency,
+                        deal_amount: amount ? Number(amount) : null,
                         followUpDate: followUpDate || null,
                       }),
                     )

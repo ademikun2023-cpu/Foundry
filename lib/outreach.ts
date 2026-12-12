@@ -103,21 +103,44 @@ export function composeDraft(
   const fact =
     evidence?.fact ?? `I’m reaching out about ${service} for ${name}.`;
   const step = evidence?.nextStep ?? "learn what you’d like to improve";
+  const example = evidence
+    ? {
+        booking: [
+          "a quick walkthrough of the booking steps",
+          "How do customers usually book after hours?",
+        ],
+        speed: [
+          "a breakdown of what loads first",
+          "Would it help to see which elements load last on mobile?",
+        ],
+        reviews: [
+          "a sample message for requesting honest feedback",
+          "Do you already ask customers for feedback after a visit?",
+        ],
+        viewport: [
+          "a side-by-side mobile preview",
+          "Would a phone preview of the layout help?",
+        ],
+        https: [
+          "a short redirect checklist",
+          "Would you like me to check where the HTTP link leads?",
+        ],
+      }[evidence.id]
+    : [
+        "a few ideas for " + service,
+        "Is this a priority for your team right now?",
+      ];
   const offer =
     copy?.offer ??
     (direct
-      ? `I can ${step}. Would you like a short plan?`
-      : `I’d be happy to ${step}. Would it help if I sent over a few suggestions?`);
+      ? `I can ${step}. Should I send ${example[0]}?`
+      : `I’d be happy to ${step}. Would ${example[0]} be useful?`);
   const followUp =
     copy?.followUpAsk ??
     (direct
-      ? "Should I send over the next steps?"
-      : "Would a short checklist be useful, or should I leave it here?");
-  const dmAsk =
-    copy?.dmAsk ??
-    (direct
-      ? "Want the next steps?"
-      : `Could I share a few ideas on ${topic}?`);
+      ? `Would you like ${example[0]}?`
+      : `I can send ${example[0]} if it’s helpful. Should I put that together?`);
+  const dmAsk = copy?.dmAsk ?? (direct ? `Want ${example[0]}?` : example[1]);
   const signature = agency === "Your agency" ? "" : `\n\nBest,\n${agency}`;
   const intro = evidence
     ? `I work on ${service === "Website improvements" ? "website improvements" : service}. `
@@ -127,7 +150,10 @@ export function composeDraft(
     tone,
     focus: evidence?.id,
     source: copy ? "ai" : "template",
-    subject: `${name}: a quick question about ${topic}`.slice(0, 200),
+    subject: (direct
+      ? `${topic} at ${name}`
+      : `A question about ${name}’s ${topic}`
+    ).slice(0, 200),
     email: `${greeting}\n\n${fact}\n\n${intro}${offer}${signature}\n\nIf this isn’t relevant, let me know and I won’t follow up.`,
     dm: `${greeting} ${fact} ${dmAsk}`,
     followUp: `${greeting}\n\nFollowing up on my note about ${topic}. ${followUp}${signature}`,

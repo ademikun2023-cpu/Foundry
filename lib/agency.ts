@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { DRAFT_TOPICS } from "./types";
 export const profileSchema = z.object({
+  market: z.string().trim().max(100).optional(),
+  daily_goal: z.number().int().min(1).max(100).optional(),
+  monthly_goal: z.number().int().min(1).max(1000).optional(),
   industry: z.string().trim().max(100).optional(),
   name: z.string().trim().min(2).max(100),
   logo: z

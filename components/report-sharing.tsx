@@ -2,7 +2,12 @@
 import { useEffect, useState } from "react";
 import { Copy, Link2 } from "lucide-react";
 import { api } from "@/lib/client";
-type Share = { path: string; expiresAt: string };
+type Share = {
+  path: string;
+  expiresAt: string;
+  opens?: number;
+  lastOpened?: string;
+};
 export default function ReportSharing({
   id,
   demo,
@@ -89,6 +94,14 @@ export default function ReportSharing({
           </div>
           {share && (
             <>
+              <small>
+                {share.opens || 0} opens on this link
+                {share.lastOpened &&
+                  " · Last opened " +
+                    new Date(share.lastOpened).toLocaleString()}
+                . Includes your own opens. Repeat opens within 30 seconds count
+                once.
+              </small>
               <div className="share-url">
                 <input
                   aria-label="Shareable report link"

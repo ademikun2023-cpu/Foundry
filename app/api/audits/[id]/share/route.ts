@@ -22,14 +22,19 @@ export async function GET(req: Request, ctx: Context) {
     const { id, db } = await owned(req, ctx);
     const { data, error } = await db
       .from("report_shares")
-      .select("token,expires_at")
+      .select("token,expires_at,opens,last_opened")
       .eq("audit_id", id)
       .gt("expires_at", new Date().toISOString())
       .maybeSingle();
     if (error) throw new ApiError(503, "Sharing details are unavailable.");
     return json({
       share: data
-        ? { path: `/reports/${data.token}`, expiresAt: data.expires_at }
+        ? {
+            path: `/reports/${data.token}`,
+            expiresAt: data.expires_at,
+            opens: data.opens,
+            lastOpened: data.last_opened,
+          }
         : null,
     });
   });
@@ -53,6 +58,8 @@ export async function POST(req: Request, ctx: Context) {
           user_id: user.id,
           token,
           expires_at: expiresAt,
+          opens: 0,
+          last_opened: null,
           snapshot: {
             audit: publicAudit(audit),
             profile: profile || defaultProfile,
