@@ -32,6 +32,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
+import { authReturn } from "@/lib/auth-return";
 import { api, browserDb, csvCell, downloadFile } from "@/lib/client";
 import { demoAudits } from "@/lib/demo";
 import { templateOutreach } from "@/lib/outreach";
@@ -235,24 +236,56 @@ export default function Workspace() {
       .catch(() =>
         setError("Could not check service availability. Please refresh."),
       );
-    const db = browserDb();
-    if (!db) {
-      setLoading(false);
+  }, [params]);
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const result = authReturn(url);
+    // A session failure must never be interpreted as permission to show a demo.
+    const preview = !result.callback && url.searchParams.get("sample") === "1";
+    const login = (issue?: string) => {
+      location.replace(issue ? "/login?issue=" + issue : "/login");
+    };
+    if (result.error) {
+      login(result.error);
       return;
     }
-    db.auth
-      .getSession()
-      .then(({ data }) => {
-        setSession(data.session);
-        setLoading(false);
-      })
-      .catch(() => {
-        setLoading(false);
-        setError("Could not restore your session.");
+    const db = browserDb();
+    if (!db) {
+      if (result.callback) login("session");
+      else setLoading(false);
+      return;
+    }
+    let active = true;
+    let unsubscribe: (() => void) | undefined;
+    async function restore() {
+      if (!db) return;
+      const init = await db.auth.initialize();
+      if (!active) return;
+      if (init.error) return login(result.callback ? "callback" : "session");
+      const { data, error } = await db.auth.getSession();
+      if (!active) return;
+      if (error) return login("session");
+      if (!data.session && !preview)
+        return login(result.callback ? "callback" : undefined);
+      if (data.session && result.callback) {
+        window.history.replaceState(window.history.state, "", "/dashboard");
+      }
+      setSession(data.session);
+      setLoading(false);
+      const { data: listener } = db.auth.onAuthStateChange((event, next) => {
+        if (!active) return;
+        if (next) setSession(next);
+        else if (event === "SIGNED_OUT" || !preview) {
+          setLoading(true);
+          login();
+        }
       });
-    const { data } = db.auth.onAuthStateChange((_event, s) => setSession(s));
-    return () => data.subscription.unsubscribe();
-  }, [params]);
+      unsubscribe = () => listener.subscription.unsubscribe();
+    }
+    void restore().catch(() => { if (active) login("session"); });
+    return () => { active = false; unsubscribe?.(); };
+  }, []);
+
   useEffect(() => {
     if (loading) return;
     let active = true;
@@ -618,6 +651,7 @@ export default function Workspace() {
     { key: "watch" as View, label: "Watchlist", icon: Eye },
     { key: "settings" as View, label: "Settings", icon: Settings2 },
   ];
+  if (loading) return <main className="loading-page" role="status">Opening your workspace…</main>;
   return (
     <div className="workspace">
       <a className="skip-link" href="#main">
@@ -781,13 +815,6 @@ export default function Workspace() {
           </div>
         </header>
         <main id="main" className="main-content">
-          {loading ? (
-            <div className="empty-state">
-              <LoaderCircle className="spin" />
-              <h2>Opening your workspace…</h2>
-            </div>
-          ) : (
-            <>
               {demo && (
                 <div className="demo-banner">
                   <span>
@@ -1611,12 +1638,6 @@ export default function Workspace() {
                   )}
                 </>
               )}
-            </>
-          )}
-          <footer className="workspace-footer">
-            <Wordmark />
-            <span>Evidence first. Opportunity next.</span>
-          </footer>
         </main>
       </div>
       {selectedAudit && (

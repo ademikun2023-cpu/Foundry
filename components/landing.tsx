@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { authReturn } from "@/lib/auth-return";
 import Image from "next/image";
 import {
   Activity,
@@ -54,6 +55,16 @@ const steps = [
 ] as const;
 
 export default function Landing() {
+  useEffect(() => {
+    // Providers may fall back to the configured Site URL instead of /dashboard.
+    const url = new URL(location.href);
+    const result = authReturn(url);
+    if (result.error) location.replace("/login?issue=" + result.error);
+    else if (result.callback && url.hash.includes("access_token=")) {
+      const reset = new URLSearchParams(url.hash.slice(1)).get("type") === "recovery";
+      location.replace((reset ? "/login?reset=1" : "/dashboard") + url.hash);
+    }
+  }, []);
   const [menu, setMenu] = useState(false);
   const [step, setStep] = useState(1);
   return (
@@ -106,7 +117,7 @@ export default function Landing() {
               <BookOpen size={19} />
               Questions
             </a>
-            <a href="/dashboard" className="nav-preview">
+            <a href="/dashboard?sample=1" className="nav-preview">
               <Image
                 src="/images/neighborhood-cafe.webp"
                 alt=""
@@ -140,7 +151,7 @@ export default function Landing() {
             </p>
             <PublicCheck />
             <div className="hero-actions">
-              <a href="/dashboard" className="sample-link">
+              <a href="/dashboard?sample=1" className="sample-link">
                 <Layers3 size={17} /> Explore the workspace
               </a>
             </div>
@@ -289,7 +300,7 @@ export default function Landing() {
                 </span>
                 <h3>{steps[step].heading}</h3>
                 <p>{steps[step].copy}</p>
-                <a href="/dashboard" className="btn">
+                <a href="/dashboard?sample=1" className="btn">
                   Try the sample workspace
                 </a>
                 <small>Illustrative data. No account needed.</small>
@@ -444,7 +455,7 @@ export default function Landing() {
                 </p>
               </div>
             </div>
-            <a href="/dashboard?view=prospects" className="btn ink">
+            <a href="/dashboard?sample=1&view=prospects" className="btn ink">
               Look around the workspace
             </a>
           </div>
@@ -518,7 +529,7 @@ export default function Landing() {
             Start your first audit
           </a>
           <p>
-            Or <a href="/dashboard">explore a sample</a> at your own pace.
+            Or <a href="/dashboard?sample=1">explore a sample</a> at your own pace.
           </p>
         </section>
       </main>

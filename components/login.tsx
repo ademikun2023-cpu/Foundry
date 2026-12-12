@@ -14,6 +14,8 @@ import {
   Store,
 } from "lucide-react";
 import Image from "next/image";
+import GoogleLogin from "./google-login";
+import { loginIssue } from "@/lib/auth-return";
 import Brand from "./brand";
 import { browserDb } from "@/lib/client";
 export default function Login() {
@@ -29,7 +31,8 @@ export default function Login() {
     [password, setPassword] = useState(""),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState(""),
-    [error, setError] = useState("");
+    [error, setError] = useState(() => loginIssue(params.get("issue")));
+  const [unconfirmed, setUnconfirmed] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [cooldown, setCooldown] = useState("");
   const emailAction = mode === "signup" || mode === "reset";
@@ -67,28 +70,28 @@ export default function Login() {
     };
   }, [db]);
 
-  async function continueWithGoogle() {
-    if (!db || pending || !googleEnabled) return;
-    setGoogleBusy(true);
-    setError("");
-    setMessage("");
-    try {
-      const { error } = await db.auth.signInWithOAuth({
-        provider: "google",
-        options: { redirectTo: `${location.origin}/dashboard` },
-      });
-      if (error) throw error;
-    } catch {
-      setGoogleBusy(false);
-      setError("We couldn’t open Google sign-in. Try again or use your email.");
-    }
-  }
   useEffect(() => {
     const sub = db?.auth.onAuthStateChange((event) => {
       if (event === "PASSWORD_RECOVERY") setMode("password");
     });
     return () => sub?.data.subscription.unsubscribe();
   }, [db]);
+  async function resend() {
+    if (!db || pending || paused || !email || unconfirmed !== email) return;
+    setBusy(true);
+    setError("");
+    setMessage("");
+    setCooldown(requestKey);
+    try {
+      const { error } = await db.auth.resend({
+        type: "signup", email, options: { emailRedirectTo: location.origin + "/dashboard" },
+      });
+      if (error) throw error;
+      setMessage("Check your inbox for the newest confirmation link. Open it only once.");
+    } catch {
+      setError("We couldn’t send another link. Check your inbox or try again later.");
+    } finally { setBusy(false); }
+  }
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (pending || paused) return;
@@ -133,7 +136,10 @@ export default function Login() {
         location.assign("/dashboard");
       }
     } catch (e) {
-      if (
+      if (mode === "login" && isAuthError(e) && e.code === "email_not_confirmed") {
+        setUnconfirmed(email);
+        setError("Confirm your email using the newest link in your inbox, or request another one.");
+      } else if (
         emailAction && isAuthError(e) &&
         (e.code === "over_email_send_rate_limit" || e.status === 429 ||
           /email rate limit exceeded/i.test(e.message))
@@ -228,30 +234,7 @@ export default function Login() {
           )}
           <form onSubmit={submit}>
             {googleEnabled && (mode === "login" || mode === "signup") && (
-              <>
-                <button
-                  type="button"
-                  className="btn full"
-                  onClick={continueWithGoogle}
-                  disabled={pending}
-                  aria-busy={googleBusy}
-                >
-                  {googleBusy ? (
-                    <LoaderCircle className="spin" size={18} />
-                  ) : (
-                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 48 48">
-                      <path fill="#4285F4" d="M45.12 24.5c0-1.56-.14-3.06-.4-4.5H24v8.51h11.84a10.12 10.12 0 0 1-4.39 6.64v5.52h7.11c4.16-3.83 6.56-9.47 6.56-16.17Z" />
-                      <path fill="#34A853" d="M24 46c5.94 0 10.92-1.97 14.56-5.33l-7.11-5.52c-1.97 1.32-4.49 2.1-7.45 2.1-5.73 0-10.58-3.87-12.31-9.07H4.34v5.7A22 22 0 0 0 24 46Z" />
-                      <path fill="#FBBC05" d="M11.69 28.18a13.22 13.22 0 0 1 0-8.36v-5.7H4.34a22 22 0 0 0 0 19.76Z" />
-                      <path fill="#EA4335" d="M24 10.75c3.23 0 6.13 1.11 8.41 3.29l6.31-6.31A21.15 21.15 0 0 0 24 2 22 22 0 0 0 4.34 14.12l7.35 5.7c1.73-5.2 6.58-9.07 12.31-9.07Z" />
-                    </svg>
-                  )}
-                  {googleBusy ? "Opening Google…" : "Continue with Google"}
-                </button>
-                <span style={{ textAlign: "center", fontSize: 13, color: "#775f6e" }}>
-                  or continue with email
-                </span>
-              </>
+              <GoogleLogin pending={pending} setBusy={setGoogleBusy} report={setError} />
             )}
             {mode !== "password" && (
               <label>
@@ -306,6 +289,11 @@ export default function Login() {
                 {error}
               </div>
             )}
+            {mode === "login" && unconfirmed && unconfirmed === email && (
+              <button disabled={pending || paused} type="button" className="text-link" onClick={resend}>
+                {paused ? "Please wait before resending" : "Resend confirmation email"}
+              </button>
+            )}
             {message && (
               <div className="notice" role="status">
                 {message}
@@ -358,7 +346,7 @@ export default function Login() {
                 <Gauge size={17} /> Run a free audit without signing up
               </a>
             )}
-            <a href="/dashboard" className="auth-sample-link">
+            <a href="/dashboard?sample=1" className="auth-sample-link">
               <Layers3 size={17} /> Explore the sample workspace
             </a>
           </div>

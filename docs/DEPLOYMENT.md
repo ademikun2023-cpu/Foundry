@@ -22,6 +22,12 @@ Each user's audits and usage are isolated with row-level security. There is no p
 
 Searches return up to 10 businesses, with a median comparison excluding each business itself. Search proofs expire after 30 minutes. Re-run a search if an audit reports an expired result. Direct website audits ignore client-supplied review claims.
 
+### Google sign-in and confirmation links
+
+Use a Google Web client with the exact production origin under Authorized JavaScript origins. For a different Supabase project, set NEXT_PUBLIC_GOOGLE_CLIENT_ID to its public client ID. Enable Google in Supabase and keep the client ID and active secret paired there. Never put a secret in a NEXT_PUBLIC variable. Foundry uses Google Identity Services with a per-attempt nonce and Supabase ID token verification. The previous redirect flow still needs the correct secret for any older clients.
+
+Verify in a clean browser: /dashboard requires a session; /dashboard?sample=1 is a deliberate preview. Check the Google button, email confirmation, expired links, and signing out. Confirm an account sees its own workspace after reload.
+
 ## 3. Optional Claude outreach
 
 Set `ANTHROPIC_API_KEY` and an enabled model identifier in `ANTHROPIC_MODEL`. Only active Starter, Growth and Agency accounts can request Claude. The provider receives the business name, audit date, selected finding and suggested action, service, tone and optional writing preferences. Private notes and contact lists are excluded. Keys remain on the server. Without these values, or if Claude fails or returns invalid output, Foundry returns an explicitly identified evidence-based template.
