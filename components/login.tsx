@@ -41,6 +41,48 @@ export default function Login() {
     return () => window.clearTimeout(timer);
   }, [cooldown]);
   const db = browserDb();
+  const [googleEnabled, setGoogleEnabled] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const pending = busy || googleBusy;
+  useEffect(() => {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const apikey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (!db || !url || !apikey) return;
+
+    // Only offer OAuth when this Supabase project has Google enabled.
+    const controller = new AbortController();
+    fetch(new URL("/auth/v1/settings", url), {
+      headers: { apikey },
+      cache: "no-store",
+      signal: controller.signal,
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((settings) => setGoogleEnabled(settings?.external?.google === true))
+      .catch(() => { /* Email sign-in still works if this check fails. */ });
+    const restore = () => setGoogleBusy(false);
+    window.addEventListener("pageshow", restore);
+    return () => {
+      controller.abort();
+      window.removeEventListener("pageshow", restore);
+    };
+  }, [db]);
+
+  async function continueWithGoogle() {
+    if (!db || pending || !googleEnabled) return;
+    setGoogleBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      const { error } = await db.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: `${location.origin}/dashboard` },
+      });
+      if (error) throw error;
+    } catch {
+      setGoogleBusy(false);
+      setError("We couldn’t open Google sign-in. Try again or use your email.");
+    }
+  }
   useEffect(() => {
     const sub = db?.auth.onAuthStateChange((event) => {
       if (event === "PASSWORD_RECOVERY") setMode("password");
@@ -49,7 +91,7 @@ export default function Login() {
   }, [db]);
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (busy || paused) return;
+    if (pending || paused) return;
     setError("");
     setMessage("");
     if (!db) {
@@ -185,13 +227,39 @@ export default function Login() {
             </div>
           )}
           <form onSubmit={submit}>
+            {googleEnabled && (mode === "login" || mode === "signup") && (
+              <>
+                <button
+                  type="button"
+                  className="btn full"
+                  onClick={continueWithGoogle}
+                  disabled={pending}
+                  aria-busy={googleBusy}
+                >
+                  {googleBusy ? (
+                    <LoaderCircle className="spin" size={18} />
+                  ) : (
+                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 48 48">
+                      <path fill="#4285F4" d="M45.12 24.5c0-1.56-.14-3.06-.4-4.5H24v8.51h11.84a10.12 10.12 0 0 1-4.39 6.64v5.52h7.11c4.16-3.83 6.56-9.47 6.56-16.17Z" />
+                      <path fill="#34A853" d="M24 46c5.94 0 10.92-1.97 14.56-5.33l-7.11-5.52c-1.97 1.32-4.49 2.1-7.45 2.1-5.73 0-10.58-3.87-12.31-9.07H4.34v5.7A22 22 0 0 0 24 46Z" />
+                      <path fill="#FBBC05" d="M11.69 28.18a13.22 13.22 0 0 1 0-8.36v-5.7H4.34a22 22 0 0 0 0 19.76Z" />
+                      <path fill="#EA4335" d="M24 10.75c3.23 0 6.13 1.11 8.41 3.29l6.31-6.31A21.15 21.15 0 0 0 24 2 22 22 0 0 0 4.34 14.12l7.35 5.7c1.73-5.2 6.58-9.07 12.31-9.07Z" />
+                    </svg>
+                  )}
+                  {googleBusy ? "Opening Google…" : "Continue with Google"}
+                </button>
+                <span style={{ textAlign: "center", fontSize: 13, color: "#775f6e" }}>
+                  or continue with email
+                </span>
+              </>
+            )}
             {mode !== "password" && (
               <label>
                 Email address
                 <input
                   type="email"
                   value={email}
-                  disabled={busy}
+                  disabled={pending}
                   onChange={(e) => {
                     setEmail(e.target.value);
                     setMessage("");
@@ -243,7 +311,7 @@ export default function Login() {
                 {message}
               </div>
             )}
-            <button className="btn primary full" disabled={busy || paused || !db}>
+            <button className="btn primary full" disabled={pending || paused || !db}>
               {busy ? (
                 <LoaderCircle className="spin" size={16} />
               ) : (
@@ -262,7 +330,7 @@ export default function Login() {
           </form>
           <div className="auth-links">
             <button
-              disabled={busy}
+              disabled={pending}
               onClick={() => {
                 setMode(mode === "login" ? "signup" : "login");
                 setMessage("");
@@ -275,7 +343,7 @@ export default function Login() {
             </button>
             {mode === "login" && (
               <button
-                disabled={busy}
+                disabled={pending}
                 onClick={() => {
                   setError("");
                   setMessage("");
