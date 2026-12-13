@@ -718,6 +718,11 @@ export default function Workspace() {
               )}
             </button>
           ))}
+          {!demo && account?.isFounder && (
+            <button onClick={() => location.assign("/founder")}>
+              <ShieldCheck size={18} /> Founder dashboard
+            </button>
+          )}
         </nav>
         <div className="sidebar-bottom">
           <div className="sidebar-tip">

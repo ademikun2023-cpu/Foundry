@@ -1,3 +1,4 @@
+import { authFields } from "./auth-fixture";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { PGlite } from "@electric-sql/pglite";
@@ -101,6 +102,7 @@ test("agency database ownership, atomic job quotas, leases and NGN verification"
     await db.exec(
       `create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to authenticated;grant execute on function auth.uid() to authenticated;insert into auth.users values('${a}'),('${b}');alter default privileges in schema public grant execute on functions to anon,authenticated,service_role;`,
     );
+    await db.exec(authFields);
     const folder = new URL("../supabase/migrations/", import.meta.url);
     for (const file of (await readdir(folder))
       .filter((f) => f.endsWith(".sql"))

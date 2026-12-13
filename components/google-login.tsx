@@ -22,8 +22,9 @@ type GoogleID = {
 };
 
 export default function GoogleLogin({
-  pending, setBusy, report,
+  pending, setBusy, report, destination,
 }: {
+  destination: "/founder" | "/dashboard";
   pending: boolean;
   setBusy: (busy: boolean) => void;
   report: (message: string) => void;
@@ -63,7 +64,7 @@ export default function GoogleLogin({
               provider: "google", token: credential, nonce: raw,
             });
             if (error || !data.session) throw new Error("No verified session");
-            location.replace("/dashboard");
+            location.replace(destination);
           } catch {
             if (!active) return;
             report("Google sign-in didn’t finish. Open Foundry in Chrome or Safari and try again, or sign in with email.");
@@ -80,7 +81,7 @@ export default function GoogleLogin({
     }
     if (loaded) void render().catch(() => { if (active) setFailed(true); });
     return () => { active = false; window.clearTimeout(timer); };
-  }, [loaded, failed, attempt, setBusy, report]);
+  }, [loaded, failed, attempt, setBusy, report, destination]);
   if (!clientId) return null;
   if (failed) return <small role="status">Google couldn’t load here. Open this page in Chrome or Safari, or use email below.</small>;
   return (

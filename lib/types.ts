@@ -112,6 +112,7 @@ export type AppConfig = {
   billing: boolean;
 };
 export type Account = {
+  isFounder?: boolean;
   plan: Plan;
   usage: { action: string; used: number; allowance: number }[];
   subscriptionStatus: string | null;

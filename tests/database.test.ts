@@ -1,3 +1,4 @@
+import { authFields } from "./auth-fixture";
 import { PGlite } from "@electric-sql/pglite";
 import { readFile, readdir } from "node:fs/promises";
 import test from "node:test";
@@ -9,6 +10,7 @@ test("database migration enforces ownership, quotas and billing authority", asyn
   await db.exec(
     `create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to authenticated;grant execute on function auth.uid() to authenticated;insert into auth.users values('${userA}'),('${userB}');`,
   );
+  await db.exec(authFields);
   // Reproduce Supabase's direct default grants, not just vanilla PostgreSQL.
   await db.exec(
     "alter default privileges in schema public grant execute on functions to anon, authenticated, service_role",
@@ -225,6 +227,64 @@ test("database migration enforces ownership, quotas and billing authority", asyn
       await db.exec("reset role;set role anon");
       await assert.rejects(db.query("select consume_usage('audit')"));
       await assert.rejects(db.query("select * from audits"));
+    },
+  );
+  await t.test(
+    "founder metrics require a verified, provisioned account and exclude it by default",
+    async () => {
+      await assert.rejects(
+        db.query("select founder_metrics()"),
+        /permission denied/,
+      );
+      await db.exec(`reset role;
+      update auth.users set email='owner@example.org', email_confirmed_at=now() where id='${userA}';
+      insert into private.founder_access values ('${userA}', 'owner@example.org');
+      insert into audits(user_id,payload,created_at) values
+        ('${userB}','{}',now()),('${userB}','{}',now()-interval '1 day');
+      set role authenticated; set request.jwt.claim.sub='${userB}'`);
+      await assert.rejects(
+        db.query("select founder_metrics(true)"),
+        /Founder access required/,
+      );
+      await assert.rejects(
+        db.query("select private.founder_metrics(false)"),
+        /Founder access required/,
+      );
+      await assert.rejects(
+        db.query("select * from private.founder_access"),
+        /permission denied/,
+      );
+      await db.exec(`set request.jwt.claim.sub='${userA}'`);
+      const result = await db.query<{
+        allowed: boolean;
+        total: number;
+        metrics: {
+          registered: number;
+          audits: number;
+          returning: number;
+          timeline: { audits: number }[];
+        };
+      }>(
+        "select (get_account()->>'isFounder')::boolean allowed, (founder_metrics(true)->>'registered')::int total, founder_metrics() metrics",
+      );
+      const { allowed, total, metrics } = result.rows[0];
+      assert.equal(allowed, true);
+      assert.equal(total, 2);
+      assert.equal(metrics.registered, 1);
+      assert.equal(metrics.audits, 2);
+      assert.equal(metrics.returning, 1);
+      assert.equal(metrics.timeline.length, 30);
+      assert.deepEqual(
+        metrics.timeline.slice(-2).map((day) => day.audits),
+        [1, 1],
+      );
+      await db.exec(
+        "reset role; update auth.users set email_confirmed_at=null; set role authenticated",
+      );
+      await assert.rejects(
+        db.query("select founder_metrics()"),
+        /Founder access required/,
+      );
     },
   );
   await db.close();

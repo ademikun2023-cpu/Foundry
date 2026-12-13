@@ -20,6 +20,7 @@ import Brand from "./brand";
 import { browserDb } from "@/lib/client";
 export default function Login() {
   const params = useSearchParams();
+  const destination = params.get("next") === "founder" ? "/founder" : "/dashboard";
   const [mode, setMode] = useState<"login" | "signup" | "reset" | "password">(
     params.get("reset") === "1"
       ? "password"
@@ -133,7 +134,7 @@ export default function Login() {
       } else {
         const { error } = await db.auth.signInWithPassword({ email, password });
         if (error) throw error;
-        location.assign("/dashboard");
+        location.assign(destination);
       }
     } catch (e) {
       if (mode === "login" && isAuthError(e) && e.code === "email_not_confirmed") {
@@ -234,7 +235,7 @@ export default function Login() {
           )}
           <form onSubmit={submit}>
             {googleEnabled && (mode === "login" || mode === "signup") && (
-              <GoogleLogin pending={pending} setBusy={setGoogleBusy} report={setError} />
+              <GoogleLogin destination={destination} pending={pending} setBusy={setGoogleBusy} report={setError} />
             )}
             {mode !== "password" && (
               <label>
