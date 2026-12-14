@@ -25,14 +25,13 @@ export async function GET(req: Request) {
       await Promise.all(
         data.slice(i, i + 4).map(async (row) => {
           const lease = new Date(Date.now() + 3600000).toISOString();
-          const claim = await db
-            .from("audits")
-            .update({ watch_next: lease })
-            .eq("id", row.id)
-            .eq("watch_next", row.watch_next)
-            .select("id");
+          const claim = await db.rpc("claim_due_watch", {
+            audit_id: row.id,
+            due_at: row.watch_next,
+            lease_until: lease,
+          });
           if (claim.error) throw claim.error;
-          if (!claim.data.length) return;
+          if (!claim.data) return;
           let point;
           try {
             const { name, website } = row.payload.business;

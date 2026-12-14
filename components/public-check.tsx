@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { api } from "@/lib/client";
 import { ArrowRight, Check, CircleHelp, LoaderCircle } from "lucide-react";
 type Preview = {
   website: string;
@@ -32,14 +33,7 @@ export default function PublicCheck() {
           setError("");
           setResult(undefined);
           try {
-            const res = await fetch("/api/public-audit", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ website: site }),
-            });
-            const data = await res.json();
-            if (!res.ok) throw new Error(data.error);
-            setResult(data);
+            setResult(await api<Preview>("/api/public-audit", { website: site }));
           } catch (e) {
             setError(
               e instanceof Error &&
@@ -76,12 +70,15 @@ export default function PublicCheck() {
             </>
           ) : (
             <>
-              Free audit <ArrowRight size={16} />
+              Check site <ArrowRight size={16} />
             </>
           )}
         </button>
       </form>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{error}{" "}
+        {error.startsWith("Monthly allowance") && <a href="/dashboard?view=settings#plans">View plans</a>}
+        {error.startsWith("Preview limit") && <a href="/login">Sign in</a>}
+      </p>}
       {result ? (
         <section className="quick-result" aria-live="polite">
           <strong>Homepage check · {result.checkedHost}</strong>
@@ -112,7 +109,7 @@ export default function PublicCheck() {
           </a>
         </section>
       ) : (
-        <small>Homepage checks · No signup needed</small>
+        <small>5 free checks per month · No signup needed</small>
       )}
     </div>
   );

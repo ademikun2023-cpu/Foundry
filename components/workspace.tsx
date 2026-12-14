@@ -165,6 +165,18 @@ export default function Workspace() {
     };
   }, [mobile]);
   const demo = !session;
+  const auditUsage = account?.usage.find((u) => u.action === "audit");
+  const remaining = auditUsage
+    ? Math.max(0, auditUsage.allowance - auditUsage.used)
+    : Infinity;
+  const exhausted = remaining === 0;
+  const free = account?.plan === "free";
+  const searchPaused = free ? exhausted : account?.usage.some(
+    (u) => u.action === "search" && u.used >= u.allowance,
+  ) ?? false;
+  const nextBatch = businesses
+    .filter((b) => !audits.some((a) => a.business.placeId === b.placeId))
+    .slice(0, Math.min(3, remaining));
   const [daily, setDaily] = useState<DailyData>({ events: [], inbox: [] });
   const [dailyError, setDailyError] = useState("");
   const [tick, setTick] = useState(0);
@@ -187,12 +199,16 @@ export default function Workspace() {
         });
     }
     refresh();
-    const timer = setInterval(refresh, 120000);
-    document.addEventListener("visibilitychange", refresh);
+    function sync() {
+      refresh();
+      if (!document.hidden) void refreshAccount();
+    }
+    const timer = setInterval(sync, 120000);
+    document.addEventListener("visibilitychange", sync);
     return () => {
       active = false;
       clearInterval(timer);
-      document.removeEventListener("visibilitychange", refresh);
+      document.removeEventListener("visibilitychange", sync);
     };
   }, [session?.user.id, loading, selected, view, tick]);
   const agency = profile.name;
@@ -443,9 +459,7 @@ export default function Workspace() {
   }
   async function batch() {
     await perform("batch", async () => {
-      const list = businesses
-        .filter((b) => !audits.some((a) => a.business.placeId === b.placeId))
-        .slice(0, 3);
+      const list = nextBatch;
       let finished = 0;
       for (const b of list) {
         setNotice(
@@ -881,6 +895,24 @@ export default function Workspace() {
                   </button>
                 </div>
               )}
+              {free && auditUsage && (view === "discover" || view === "watch" ||
+                (view === "overview" && (exhausted || config.search))) && (
+                <aside className="automation-usage" role="status">
+                  <div>
+                    <strong>{exhausted ? "You’ve used all 5 free credits" :
+                      `${remaining} of 5 free credits left this month`}</strong>
+                    <p>{exhausted
+                      ? "New searches and audits pause until the first of next month (UTC). Your saved reports are still available."
+                      : "Each business search or website check uses one credit, including weekly checks. Resets on the first of each month (UTC)."}</p>
+                  </div>
+                  <button className="btn small" onClick={() => {
+                    nav("settings");
+                    requestAnimationFrame(() => document.getElementById("plans")?.scrollIntoView());
+                  }}>
+                    {config.billing ? "Upgrade" : "View plans"} <ArrowRight size={15} />
+                  </button>
+                </aside>
+              )}
               {view === "overview" && (
                 <Overview
                   profile={profile}
@@ -915,7 +947,9 @@ export default function Workspace() {
                         city={profile.market}
                         niche={profile.industry}
                         audits={audits}
-                        busy={!!busy}
+                        busy={!!busy || exhausted}
+                        exhausted={searchPaused}
+                        onUsage={refreshAccount}
                         onAudit={auditBusiness}
                       />
                     )}
@@ -929,6 +963,7 @@ export default function Workspace() {
                   open={setSelected}
                   start={startAudit}
                   watchMode={view === "watch"}
+                  exhausted={exhausted}
                   toggle={toggleWatch}
                   busy={Boolean(busy)}
                 />
@@ -1082,7 +1117,7 @@ export default function Workspace() {
                         </label>
                         <button
                           className="btn primary"
-                          disabled={Boolean(busy)}
+                          disabled={Boolean(busy) || exhausted}
                         >
                           {busy.startsWith("audit:") ? (
                             <LoaderCircle size={16} className="spin" />
@@ -1095,6 +1130,8 @@ export default function Workspace() {
                     </section>
                   )}
                   <AuditQueue
+                    remaining={remaining}
+                    onUsage={refreshAccount}
                     key={session?.user.id || "sample"}
                     demo={demo}
                     showForm={true}
@@ -1152,7 +1189,7 @@ export default function Workspace() {
                         </label>
                         <button
                           className="btn primary"
-                          disabled={Boolean(busy) || !config.search}
+                          disabled={Boolean(busy) || !config.search || searchPaused}
                         >
                           {busy === "search" ? (
                             <LoaderCircle className="spin" size={16} />
@@ -1221,17 +1258,10 @@ export default function Workspace() {
                             rank the opportunity.
                           </p>
                         </div>
-                        {businesses.length > 0 && (
+                        {nextBatch.length > 0 && (
                           <button
                             className="btn"
-                            disabled={
-                              Boolean(busy) ||
-                              businesses.every((b) =>
-                                audits.some(
-                                  (a) => a.business.placeId === b.placeId,
-                                ),
-                              )
-                            }
+                            disabled={Boolean(busy)}
                             onClick={batch}
                           >
                             {busy === "batch" ? (
@@ -1239,7 +1269,7 @@ export default function Workspace() {
                             ) : (
                               <Sparkles size={15} />
                             )}
-                            Audit next 3
+                            Audit next {nextBatch.length}
                           </button>
                         )}
                       </div>
@@ -1289,7 +1319,7 @@ export default function Workspace() {
                                   )}
                                   <button
                                     className="btn small"
-                                    disabled={Boolean(busy)}
+                                    disabled={Boolean(busy) || (exhausted && !existing)}
                                     onClick={() =>
                                       existing
                                         ? setSelected(existing.id)
@@ -1542,8 +1572,7 @@ export default function Workspace() {
                       </p>
                       {(
                         account?.usage || [
-                          { action: "search", used: 0, allowance: 20 },
-                          { action: "audit", used: 0, allowance: 10 },
+                          { action: "audit", used: 0, allowance: 5 },
                           { action: "outreach", used: 0, allowance: 20 },
                         ]
                       ).map((u) => (
@@ -1553,11 +1582,11 @@ export default function Workspace() {
                               {u.action === "search"
                                 ? "Business searches"
                                 : u.action === "audit"
-                                  ? "Audits"
+                                  ? account && !free ? "Audits" : "Searches & website checks"
                                   : "Outreach drafts"}
                             </strong>
                             <span>
-                              {u.used} / {u.allowance}
+                              {Math.min(u.used, u.allowance)} / {u.allowance}
                             </span>
                           </div>
                           <div className="meter">
@@ -1585,7 +1614,7 @@ export default function Workspace() {
                       </button>
                     </div>
                   )}
-                  <section className="billing-section">
+                  <section className="billing-section" id="plans">
                     <div className="section-heading">
                       <div>
                         <h2>Find your pace.</h2>
@@ -1655,15 +1684,24 @@ export default function Workspace() {
           agency={agency}
           profile={profile}
           onRetry={async (audit) => {
+            if (exhausted) {
+              setSelected(null);
+              nav("settings");
+              return;
+            }
             if (!audit.business.website)
               throw new Error("No website available to retry.");
-            const fresh = await scan({
-              name: audit.business.name,
-              website: audit.business.website,
-            });
-            setSelected(fresh.id);
-            await refreshAccount();
+            try {
+              const fresh = await scan({
+                name: audit.business.name,
+                website: audit.business.website,
+              });
+              setSelected(fresh.id);
+            } finally {
+              await refreshAccount();
+            }
           }}
+          exhausted={exhausted}
           onClose={() => setSelected(null)}
           onUpdate={update}
           onDelete={remove}

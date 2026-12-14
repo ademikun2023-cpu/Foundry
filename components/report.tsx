@@ -34,6 +34,7 @@ export default function Report({
   agency,
   profile,
   onRetry,
+  exhausted,
 }: {
   audit: Audit;
   onClose: () => void;
@@ -44,6 +45,7 @@ export default function Report({
   agency: string;
   profile: AgencyProfile;
   onRetry: (audit: Audit) => Promise<void>;
+  exhausted?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [tab, setTab] = useState("evidence");
@@ -221,7 +223,7 @@ export default function Report({
                     disabled={Boolean(busy)}
                     onClick={() => action("retry-checks", () => onRetry(audit))}
                   >
-                    {busy === "retry-checks" ? "Retrying…" : "Run fresh checks"}
+                    {exhausted ? "View plans" : busy === "retry-checks" ? "Retrying…" : "Run fresh checks · 1 credit"}
                   </button>
                 </div>
               )}

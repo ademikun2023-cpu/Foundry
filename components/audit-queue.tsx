@@ -11,6 +11,8 @@ import { api, downloadFile } from "@/lib/client";
 import { importProspects } from "@/lib/import-prospects";
 import type { Audit, AuditJob, Business } from "@/lib/types";
 export default function AuditQueue({
+  remaining,
+  onUsage,
   demo,
   inbox,
   reload,
@@ -18,6 +20,8 @@ export default function AuditQueue({
   onAudits,
   onOpen,
 }: {
+  remaining: number;
+  onUsage: () => void;
   demo: boolean;
   inbox: Business[];
   reload: () => void;
@@ -103,6 +107,7 @@ export default function AuditQueue({
       setError(e instanceof Error ? e.message : "Please retry.");
     } finally {
       setBusy(false);
+      onUsage();
     }
   }
   function updateText(value: string) {
@@ -245,7 +250,7 @@ export default function AuditQueue({
                     preview.length <= 5 && (
                       <button
                         className="btn primary"
-                        disabled={busy || running.length > 0}
+                        disabled={busy || running.length > 0 || preview.length > remaining}
                         onClick={() =>
                           action(async () => {
                             requestId.current ??= crypto.randomUUID();
@@ -273,8 +278,9 @@ export default function AuditQueue({
                     )
                   )}
                   <small>
-                    Only queued websites use audit credits. Duplicate URLs in
-                    this import are removed.
+                    {preview.length > remaining
+                      ? `You have ${remaining} credits left. Save this list to your inbox for free and audit fewer sites at a time.`
+                      : "Each queued website uses one credit. Duplicate URLs are removed."}
                   </small>
                 </>
               )}
@@ -291,7 +297,7 @@ export default function AuditQueue({
             </div>
             <button
               className="btn primary"
-              disabled={!selected.length || busy || !!running.length}
+              disabled={!selected.length || selected.length > remaining || busy || !!running.length}
               onClick={() =>
                 action(async () => {
                   inboxRequest.current ??= crypto.randomUUID();
@@ -333,7 +339,7 @@ export default function AuditQueue({
                       <input
                         type="checkbox"
                         checked={checked}
-                        disabled={busy || (!checked && selected.length >= 5)}
+                        disabled={busy || (!checked && selected.length >= Math.min(5, remaining))}
                         onChange={() => {
                           inboxRequest.current = null;
                           setChosen(

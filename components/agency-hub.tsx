@@ -355,11 +355,13 @@ export function Research({
   start,
   open,
   watchMode,
+  exhausted,
   toggle,
   busy,
   demo,
 }: HubProps & {
   watchMode: boolean;
+  exhausted: boolean;
   toggle: (a: Audit) => void;
   busy: boolean;
   demo: boolean;
@@ -395,7 +397,7 @@ export function Research({
             {watchMode
               ? demo
                 ? "Sample history only. Sign in to schedule real checks."
-                : "Watch up to three sites. Weekly checks track changes here and keep the last 12 snapshots."
+                : "Watch up to three sites. Each weekly check uses one audit credit. Checks pause when your allowance runs out."
               : "Select two or three sites to compare their latest full audits."}
           </p>
         </div>
@@ -548,7 +550,7 @@ export function Research({
                   </div>
                   <button
                     className="btn small"
-                    disabled={busy}
+                    disabled={busy || (exhausted && !watch)}
                     onClick={() => toggle(watch || a)}
                   >
                     <Eye size={15} />

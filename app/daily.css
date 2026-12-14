@@ -200,3 +200,18 @@
     font-size: 23px;
   }
 }
+.automation-usage {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px 20px;
+  background: var(--rose-light);
+  border-radius: 16px;
+  margin-bottom: 20px;
+  font-size: 14px;
+}
+.automation-usage > div { flex: 1 1 300px; }
+.automation-usage p { margin: 4px 0 0; color: #66585f; font-size: 13px; line-height: 1.5; }
+#plans { scroll-margin-top: 80px; }

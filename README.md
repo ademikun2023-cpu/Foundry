@@ -36,7 +36,7 @@ Open `http://localhost:3000`. No keys are required to explore `/dashboard` with 
 - Editable email, DM and follow-up drafts with service/tone controls; optional Claude generation with a template fallback.
 - Persistent agency branding, a first-audit onboarding flow, and dated follow-up reminders.
 - Paystack hosted checkout, subscription management and signature-verified payment webhooks (disabled until provider setup and live acceptance checks).
-- Server-enforced monthly allowances and per-action burst limits.
+- Free accounts share five credits each UTC calendar month across business searches, individual checks, queued websites and weekly monitoring. A search or one website checked costs one credit. Inbox imports, saved reports and resuming a reserved job do not consume credits. Paid plans retain separate audit and search quotas. Anonymous homepage previews have a separate five-per-month network limit.
 - Automated CI, security-focused tests, and a deployable production build.
 
 ## Connect services

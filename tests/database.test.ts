@@ -32,15 +32,24 @@ test("database migration enforces ownership, quotas and billing authority", asyn
     assert.equal(rows[0].account.plan, "free");
     assert.ok(rows[0].account.usage.every((u) => u.used === 0));
   });
-  await t.test("burst limits are atomic", async () => {
+  await t.test("five free uses are shared across searches and audits", async () => {
     const values = await Promise.all(
-      Array.from({ length: 8 }, () =>
+      Array.from({ length: 8 }, (_, i) =>
         db.query<{ result: { allowed: boolean } }>(
-          "select consume_usage('audit') as result",
+          "select consume_usage($1) as result", [i % 2 ? "audit" : "search"],
         ),
       ),
     );
     assert.equal(values.filter((v) => v.rows[0].result.allowed).length, 5);
+    const { rows } = await db.query<{ usage: { action: string; used: number; allowance: number }[] }>(
+      "select get_account()->'usage' as usage",
+    );
+    assert.deepEqual(rows[0].usage.find((u) => u.action === "audit"), {
+      action: "audit", used: 5, allowance: 5,
+    });
+    await assert.rejects(db.query("select private.reserve_usage($1,'audit')", [userB]));
+    await assert.rejects(db.query("select claim_due_watch($1,now(),now())", [userA]));
+    assert.equal((await db.query<{ ok: boolean }>("select consume_usage('outreach')->'allowed' as ok")).rows[0].ok, true);
   });
   await t.test(
     "server creates evidence; owner can read and annotate it",
@@ -99,13 +108,49 @@ test("database migration enforces ownership, quotas and billing authority", asyn
   );
   await t.test("monthly allowance cannot be exceeded", async () => {
     await db.exec(
-      `reset role;update usage_counters set used=10 where user_id='${userA}' and action='audit' and length(period)=7;set role authenticated;set request.jwt.claim.sub='${userA}';`,
+      `reset role;delete from usage_counters where user_id='${userA}' and length(period)>7;set role authenticated;set request.jwt.claim.sub='${userA}';`,
     );
     const { rows } = await db.query<{
       result: { allowed: boolean; reason: string };
     }>("select consume_usage('audit') as result");
     assert.equal(rows[0].result.allowed, false);
     assert.match(rows[0].result.reason, /Monthly/);
+  });
+  await t.test("scheduled checks respect the same pool, reset monthly and claim once", async () => {
+    await db.exec("reset role; set role service_role");
+    const claim = () => db.query<{ ok: boolean }>(
+      "select claim_due_watch(id,watch_next,now()+interval '1 hour') as ok from audits where user_id=$1",
+      [userA],
+    );
+    await db.query("update audits set watch_next=now() where user_id=$1", [userA]);
+    assert.equal((await claim()).rows[0].ok, false);
+    assert.equal((await db.query<{ paused: boolean }>(
+      "select watch_next = (date_trunc('month',now() at time zone 'UTC')+interval '1 month') at time zone 'UTC' as paused from audits where user_id=$1", [userA],
+    )).rows[0].paused, true);
+    await db.query("update usage_counters set period='2020-01' where user_id=$1 and length(period)=7", [userA]);
+    await db.query("update audits set watch_next=now() where user_id=$1", [userA]);
+    assert.equal((await claim()).rows[0].ok, true);
+    assert.equal((await claim()).rows[0].ok, false);
+    assert.equal((await db.query<{ used: number }>(
+      "select private.month_used($1,'free','audit') as used", [userA],
+    )).rows[0].used, 1);
+    await db.exec("reset role");
+  });
+  await t.test("active paid accounts keep separate quotas and burst protection", async () => {
+    await db.exec(`update accounts set plan='starter',subscription_status='active',
+      subscription_expires_at=now()+interval '1 day' where user_id='${userA}';
+      set role authenticated;set request.jwt.claim.sub='${userA}';`);
+    const spend = async (action: string) =>
+      (await db.query<{ result: { allowed: boolean; allowance: number; reason: string } }>(
+        "select consume_usage($1) as result", [action],
+      )).rows[0].result;
+    for (let i = 0; i < 5; i++) assert.equal((await spend("search")).allowed, true);
+    assert.match((await spend("search")).reason, /minute/);
+    assert.equal((await spend("audit")).allowance, 100);
+    await db.exec(`reset role;update accounts set subscription_expires_at=now()-interval '1 day'
+      where user_id='${userA}'; set role authenticated`);
+    assert.match((await spend("audit")).reason, /Monthly/);
+    await db.exec("reset role");
   });
   await t.test(
     "webhooks are idempotent and older events cannot downgrade newer state",

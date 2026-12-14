@@ -1,16 +1,17 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/client";
 import type { Business, Audit } from "@/lib/types";
 
-// Only mounted when Places is enabled. Opt-in and usage stay local to this
-// browser, and never trigger an audit. Keep signed search results in memory.
+// The opt-in is local; searches spend account credits on the server.
 export default function Discovery({
   user,
   city,
   niche,
   audits,
   onAudit,
+  onUsage,
+  exhausted,
   busy,
 }: {
   user: string;
@@ -18,6 +19,8 @@ export default function Discovery({
   niche: string;
   audits: Audit[];
   onAudit: (b: Business) => void;
+  onUsage: () => void;
+  exhausted: boolean;
   busy: boolean;
 }) {
   const key = "foundry.discovery." + user;
@@ -30,8 +33,10 @@ export default function Discovery({
   });
   const [status, setStatus] = useState("");
   const [results, setResults] = useState<Business[]>([]);
+  const refresh = useRef(onUsage);
+  refresh.current = onUsage;
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || exhausted) return;
     let active = true;
     const day = new Date().toISOString().slice(0, 10);
     const timer = setTimeout(async () => {
@@ -55,20 +60,23 @@ export default function Discovery({
         );
       } catch (e) {
         if (active) setStatus((e as Error).message);
+      } finally {
+        if (active) refresh.current();
       }
     }, 100);
-    const expire = setTimeout(() => {
-      if (active) {
-        setResults([]);
-        setStatus("Open Discover to refresh your search.");
-      }
-    }, 30 * 60000);
     return () => {
       active = false;
       clearTimeout(timer);
-      clearTimeout(expire);
     };
-  }, [enabled, key, city, niche]);
+  }, [enabled, key, city, niche, exhausted]);
+  useEffect(() => {
+    if (!results.length) return;
+    const expire = setTimeout(() => {
+      setResults([]);
+      setStatus("Open Discover to refresh your search.");
+    }, 30 * 60000);
+    return () => clearTimeout(expire);
+  }, [results]);
   const fresh = results.filter(
     (b) => !audits.some((a) => a.business.placeId === b.placeId),
   );
@@ -78,6 +86,7 @@ export default function Discovery({
         <input
           type="checkbox"
           checked={enabled}
+          disabled={exhausted && !enabled}
           onChange={(e) => {
             try {
               localStorage.setItem(key, e.target.checked ? "on" : "off");
@@ -92,8 +101,8 @@ export default function Discovery({
         Daily search · {niche} in {city}
       </label>
       <small>
-        Use one search credit when you first open Daily each day (UTC) on this
-        browser. Audits are always manual.
+        {exhausted ? "Daily search paused until your allowance resets." :
+          "Uses one credit when you first open Daily each day (UTC) on this browser. Auditing a result uses another."}
       </small>
       {status && <small role="status">{status}</small>}
       {fresh.map((b) => (
