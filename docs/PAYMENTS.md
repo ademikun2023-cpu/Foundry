@@ -1,14 +1,14 @@
 # Paystack setup and launch checks
 
-## Exact USD subscriptions
+## Subscription prices
 
-| Plan | Monthly amount | Annual amount | Annual monthly equivalent |
-| --- | ---: | ---: | ---: |
-| Starter | $30 | $200 | $16.67 |
-| Growth | $200 | $799 | $66.58 |
-| Agency | $500 | $1,499 | $124.92 |
+| Plan | Monthly NGN | Annual NGN | Monthly USD | Annual USD |
+| --- | ---: | ---: | ---: | ---: |
+| Starter | ₦20,637 | ₦99,899 | $15.29 | $74 |
+| Growth | ₦144,000 | ₦675,799 | $106.67 | $500.59 |
+| Agency | ₦250,610 | ₦1,200,000 | $185.64 | $888.89 |
 
-Annual amounts are one charge for a full year. The displayed monthly equivalent is explanatory, never the charge amount. Allowances still reset monthly. These amounts are checked against Paystack before checkout and again when granting access. No automatic NGN conversion is performed.
+USD prices use a fixed ₦1,350 per dollar, rounded to the nearest cent. There is no runtime exchange rate lookup. Annual plans charge once per year; the displayed monthly equivalent is for comparison only. Allowances reset monthly.
 
 ## Account and environment
 
@@ -16,8 +16,8 @@ For a Nigerian business, Paystack USD collection requires approval and an eligib
 
 1. Keep `PAYSTACK_BILLING_ENABLED=false` in production while preparing.
 2. Set a **test** secret key as `PAYSTACK_SECRET_KEY` in a staging environment. Never paste it in chat, commit it, or use a NEXT_PUBLIC prefix. Hosted checkout does not require a public key here.
-3. Create six USD recurring plans in Paystack. Monthly interval: `monthly`; yearly interval: `annually`. Amounts in cents: 3000, 20000, 20000, 79900, 50000, 149900. Use new dedicated Foundry plans; do not edit existing unrelated subscriptions.
-4. Save the plan codes in the six `PAYSTACK_PLAN_*` variables listed in `.env.example`.
+3. Create six recurring plans for each supported currency. Use monthly and annually intervals. In table order (monthly then yearly per row), amounts in kobo are 2063700, 9989900, 14400000, 67579900, 25061000, 120000000. USD amounts in cents are 1529, 7400, 10667, 50059, 18564, 88889.
+4. Set the six `PAYSTACK_PRICE_NGN_*` values in kobo and save the matching codes in `PAYSTACK_PLAN_NGN_*`. Use separate `PAYSTACK_PLAN_*` codes for USD. Only enable currencies with matching plans and approval.
 5. Set `APP_URL` to the deployment origin. Add the webhook URL `https://YOUR_DOMAIN/api/billing/paystack/webhook` in the same Paystack test environment. Paystack signs payloads with the secret key; there is no separate webhook secret for this integration.
 6. Apply all migrations in `supabase/migrations` in order. Payment tables/functions are accessible only to service_role; authenticated users cannot grant paid access.
 7. Enable billing in staging and run every acceptance check below. Keep production disabled until these pass and support, privacy, terms, tax and refund arrangements are ready.
@@ -27,7 +27,7 @@ For a Nigerian business, Paystack USD collection requires approval and an eligib
 
 - Signed-in checkout reserves one pending payment per account under a database lock. Repeated clicks resume its URL. A different plan cannot open a competing checkout.
 - Paystack hosts payment details. Foundry stores references, customer/subscription codes and payment timestamps; it does not store cards or reusable card authorizations.
-- A return URL never grants access by itself. The authenticated return verifies the owned reference with Paystack; signed webhooks also verify transaction status, amount, USD currency, plan, customer and date.
+- A return URL never grants access by itself. The authenticated return verifies the owned reference with Paystack; signed webhooks also verify transaction status, amount, currency, plan, customer and date.
 - Recurring charges bind to the previously verified customer and plan. Unknown products in a shared Paystack account are ignored.
 - References are idempotent. Older events cannot replace a newer paid period. Access expires after the verified month/year even if renewal webhooks stop arriving.
 - Subscription events fetch the current provider state. Cancelling future renewal preserves already paid access. Manage billing opens the provider's subscription management page.

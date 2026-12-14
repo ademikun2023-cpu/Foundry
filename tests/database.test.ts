@@ -1,5 +1,5 @@
 import { authFields } from "./auth-fixture";
-import { planDetails } from "../lib/plans";
+import { usdCents } from "../lib/plans";
 import { PGlite } from "@electric-sql/pglite";
 import { readFile, readdir } from "node:fs/promises";
 import test from "node:test";
@@ -151,7 +151,7 @@ test("database migration enforces ownership, quotas and billing authority", asyn
       const ref = reserved[0].rows[0].result.reference;
       const pay = (
         reference: string,
-        amount = 20000,
+        amount = 7400,
         currency = "USD",
         date = new Date().toISOString(),
       ) =>
@@ -159,11 +159,11 @@ test("database migration enforces ownership, quotas and billing authority", asyn
           "select apply_paystack_payment($1,$2,'CUS_test','PLN_year','starter','yearly',$3,$4,$5)",
           [reference, userA, amount, currency, date],
         );
-      await assert.rejects(pay(ref, 3000));
-      await assert.rejects(pay(ref, 20000, "NGN"));
+      await assert.rejects(pay(ref, 1529));
+      await assert.rejects(pay(ref, 7400, "NGN"));
       await assert.rejects(
         db.query(
-          "select apply_paystack_payment($1,$2,'CUS_test','PLN_year','starter','yearly',20000,'USD',now())",
+          "select apply_paystack_payment($1,$2,'CUS_test','PLN_year','starter','yearly',7400,'USD',now())",
           [ref, userB],
         ),
       );
@@ -174,7 +174,7 @@ test("database migration enforces ownership, quotas and billing authority", asyn
           [userA],
         )
       ).rows[0];
-      await pay(ref, 20000, "USD", new Date(Date.now() + 60000).toISOString());
+      await pay(ref, 7400, "USD", new Date(Date.now() + 60000).toISOString());
       const after = (
         await db.query<{ subscription_expires_at: Date }>(
           "select subscription_expires_at from accounts where user_id=$1",
@@ -193,7 +193,7 @@ test("database migration enforces ownership, quotas and billing authority", asyn
       );
       await pay(
         "older-renewal",
-        20000,
+        7400,
         "USD",
         new Date(Date.now() - 86400000).toISOString(),
       );
@@ -301,8 +301,8 @@ test("database migration enforces ownership, quotas and billing authority", asyn
         "select apply_paystack_payment('agency-year',$1,'CUS_agency','PLN_agency','agency','yearly',$2,'USD',now())",
         [userB, amount],
       );
-    await assert.rejects(pay(119900), /Invalid payment/);
-    await pay(planDetails("agency").yearly * 100);
+    await assert.rejects(pay(149900), /Invalid payment/);
+    await pay(usdCents("agency", "yearly"));
     const result = await db.query("select plan from accounts where user_id=$1", [userB]);
     assert.deepEqual(result.rows, [{ plan: "agency" }]);
   });

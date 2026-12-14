@@ -5,6 +5,7 @@ import { ArrowRight, Check } from "lucide-react";
 import ChoiceGroup from "./choice-group";
 import {
   PLANS,
+  usdCents,
   type BillingInterval,
   type PaidPlan,
 } from "@/lib/plans";
@@ -64,9 +65,7 @@ export function PricingCards({
   const ready = available && Boolean(selected?.enabled);
   const amount = (plan: PaidPlan, period: BillingInterval) =>
     selected?.prices.find((p) => p.plan === plan)?.[period] ??
-    (currency === "USD"
-      ? PLANS.find((p) => p.key === plan)![period] * 100
-      : null);
+    (currency === "USD" ? usdCents(plan, period) : null);
   const money = (value: number) =>
     new Intl.NumberFormat(currency === "NGN" ? "en-NG" : "en-US", {
       style: "currency",

@@ -4,28 +4,31 @@ export const PLANS = [
   {
     key: "starter",
     name: "Starter",
-    monthly: 30,
-    yearly: 200,
+    monthly: 15.29,
+    yearly: 74,
     audits: 100,
     description: "Build a focused prospecting habit.",
   },
   {
     key: "growth",
     name: "Growth",
-    monthly: 200,
-    yearly: 799,
+    monthly: 106.67,
+    yearly: 500.59,
     audits: 500,
     description: "Research more markets, consistently.",
   },
   {
     key: "agency",
     name: "Agency",
-    monthly: 500,
-    yearly: 1499,
+    monthly: 185.64,
+    yearly: 888.89,
     audits: 2000,
     description: "Room for a busy agency pipeline.",
   },
 ] as const;
+export function usdCents(plan: PaidPlan, interval: BillingInterval) {
+  return Math.round(planDetails(plan)[interval] * 100);
+}
 export const dollars = (amount: number) =>
   new Intl.NumberFormat("en-US", {
     style: "currency",

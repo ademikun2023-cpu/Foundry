@@ -48,7 +48,7 @@ function transaction(overrides: Partial<Transaction> = {}): Transaction {
     reference: "foundry-test",
     status: "success",
     currency: "USD",
-    amount: 20000,
+    amount: 7400,
     paid_at: new Date().toISOString(),
     customer: { customer_code: "CUS_test", email: "owner@example.com" },
     plan_object: { plan_code: "PLN_test1" },
@@ -61,9 +61,9 @@ test("all six prices are exact and checkout requires explicit enablement", () =>
     assert.deepEqual(
       PLANS.map((p) => [p.monthly, p.yearly]),
       [
-        [30, 200],
-        [200, 799],
-        [500, 1499],
+        [15.29, 74],
+        [106.67, 500.59],
+        [185.64, 888.89],
       ],
     );
     assert.equal(billingReady(), false);
@@ -71,10 +71,10 @@ test("all six prices are exact and checkout requires explicit enablement", () =>
     assert.equal(billingReady(), true);
     assert.deepEqual(
       validatePayment(transaction(), "foundry-test", "PLN_test1"),
-      { plan: "starter", interval: "yearly", amount: 20000, currency: "USD" },
+      { plan: "starter", interval: "yearly", amount: 7400, currency: "USD" },
     );
     for (const change of [
-      { amount: 3000 },
+      { amount: 1529 },
       { currency: "NGN" },
       { status: "pending" },
       { reference: "another" },
@@ -138,7 +138,7 @@ test("provider checkout plan must match advertised amount, currency and interval
   setup();
   let plan = {
     plan_code: "PLN_test1",
-    amount: 20000,
+    amount: 7400,
     currency: "USD",
     interval: "annually",
   };
@@ -147,9 +147,9 @@ test("provider checkout plan must match advertised amount, currency and interval
   );
   try {
     assert.equal(await verifyPlan("starter", "yearly"), "PLN_test1");
-    plan = { ...plan, amount: 3000 };
+    plan = { ...plan, amount: 1529 };
     await assert.rejects(verifyPlan("starter", "yearly"), /advertised/);
-    plan = { ...plan, amount: 20000, currency: "NGN" };
+    plan = { ...plan, amount: 7400, currency: "NGN" };
     await assert.rejects(verifyPlan("starter", "yearly"), /advertised/);
     plan = { ...plan, currency: "USD", interval: "monthly" };
     await assert.rejects(verifyPlan("starter", "yearly"), /advertised/);
@@ -224,7 +224,7 @@ test("initial payment, authenticated return, recurring renewal and cancellation 
       verified: true,
     });
     assert.equal(payments.length, 1);
-    tx = transaction({ amount: 20001 });
+    tx = transaction({ amount: 7401 });
     await assert.rejects(confirmPayment("foundry-test", uid));
     assert.equal(payments.length, 1);
     tx = transaction({
@@ -299,7 +299,7 @@ test("checkout sends the server-selected yearly total and reuses a saved provide
           status: true,
           data: {
             plan_code: "PLN_test3",
-            amount: 79900,
+            amount: 50059,
             currency: "USD",
             interval: "annually",
           },
@@ -316,7 +316,7 @@ test("checkout sends the server-selected yearly total and reuses a saved provide
       if (url.includes("/transaction/initialize")) {
         initializes++;
         const body = JSON.parse(String(init?.body));
-        assert.equal(body.amount, "79900");
+        assert.equal(body.amount, "50059");
         assert.equal(body.currency, "USD");
         assert.equal(body.plan, "PLN_test3");
         assert.equal(body.reference, "foundry-reserved");

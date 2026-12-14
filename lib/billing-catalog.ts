@@ -1,12 +1,11 @@
-import { PLANS, type BillingInterval, type PaidPlan } from "./plans";
+import { PLANS, usdCents, type BillingInterval, type PaidPlan } from "./plans";
 export type Currency = "NGN" | "USD";
 export function billingAmount(
   plan: PaidPlan,
   interval: BillingInterval,
   currency: Currency,
 ) {
-  if (currency === "USD")
-    return PLANS.find((p) => p.key === plan)![interval] * 100;
+  if (currency === "USD") return usdCents(plan, interval);
   const raw =
     process.env[
       `PAYSTACK_PRICE_NGN_${plan.toUpperCase()}_${interval.toUpperCase()}`
