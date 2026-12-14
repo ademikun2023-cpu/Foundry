@@ -63,7 +63,7 @@ test("all six prices are exact and checkout requires explicit enablement", () =>
       [
         [30, 200],
         [200, 799],
-        [500, 1199],
+        [500, 1499],
       ],
     );
     assert.equal(billingReady(), false);

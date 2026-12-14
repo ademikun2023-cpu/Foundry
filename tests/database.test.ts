@@ -1,4 +1,5 @@
 import { authFields } from "./auth-fixture";
+import { planDetails } from "../lib/plans";
 import { PGlite } from "@electric-sql/pglite";
 import { readFile, readdir } from "node:fs/promises";
 import test from "node:test";
@@ -287,5 +288,23 @@ test("database migration enforces ownership, quotas and billing authority", asyn
       );
     },
   );
+  await t.test("Agency annual payments must match the current USD price", async () => {
+    await db.exec(
+      `reset role; set role authenticated; set request.jwt.claim.sub='${userB}'; select get_account(); set role service_role`,
+    );
+    await db.query(
+      "select reserve_paystack_checkout($1,'agency-year','PLN_agency','agency','yearly','agency@example.com')",
+      [userB],
+    );
+    const pay = (amount: number) =>
+      db.query(
+        "select apply_paystack_payment('agency-year',$1,'CUS_agency','PLN_agency','agency','yearly',$2,'USD',now())",
+        [userB, amount],
+      );
+    await assert.rejects(pay(119900), /Invalid payment/);
+    await pay(planDetails("agency").yearly * 100);
+    const result = await db.query("select plan from accounts where user_id=$1", [userB]);
+    assert.deepEqual(result.rows, [{ plan: "agency" }]);
+  });
   await db.close();
 });

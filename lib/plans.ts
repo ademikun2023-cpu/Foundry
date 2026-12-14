@@ -21,7 +21,7 @@ export const PLANS = [
     key: "agency",
     name: "Agency",
     monthly: 500,
-    yearly: 1199,
+    yearly: 1499,
     audits: 2000,
     description: "Room for a busy agency pipeline.",
   },

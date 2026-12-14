@@ -6,7 +6,7 @@
 | --- | ---: | ---: | ---: |
 | Starter | $30 | $200 | $16.67 |
 | Growth | $200 | $799 | $66.58 |
-| Agency | $500 | $1,199 | $99.92 |
+| Agency | $500 | $1,499 | $124.92 |
 
 Annual amounts are one charge for a full year. The displayed monthly equivalent is explanatory, never the charge amount. Allowances still reset monthly. These amounts are checked against Paystack before checkout and again when granting access. No automatic NGN conversion is performed.
 
@@ -16,10 +16,10 @@ For a Nigerian business, Paystack USD collection requires approval and an eligib
 
 1. Keep `PAYSTACK_BILLING_ENABLED=false` in production while preparing.
 2. Set a **test** secret key as `PAYSTACK_SECRET_KEY` in a staging environment. Never paste it in chat, commit it, or use a NEXT_PUBLIC prefix. Hosted checkout does not require a public key here.
-3. Create six USD recurring plans in Paystack. Monthly interval: `monthly`; yearly interval: `annually`. Amounts in cents: 3000, 20000, 20000, 79900, 50000, 119900. Use new dedicated Foundry plans; do not edit existing unrelated subscriptions.
+3. Create six USD recurring plans in Paystack. Monthly interval: `monthly`; yearly interval: `annually`. Amounts in cents: 3000, 20000, 20000, 79900, 50000, 149900. Use new dedicated Foundry plans; do not edit existing unrelated subscriptions.
 4. Save the plan codes in the six `PAYSTACK_PLAN_*` variables listed in `.env.example`.
 5. Set `APP_URL` to the deployment origin. Add the webhook URL `https://YOUR_DOMAIN/api/billing/paystack/webhook` in the same Paystack test environment. Paystack signs payloads with the secret key; there is no separate webhook secret for this integration.
-6. Apply `20261013201300_paystack_billing.sql`. Payment tables/functions are accessible only to service_role; authenticated users cannot grant paid access.
+6. Apply all migrations in `supabase/migrations` in order. Payment tables/functions are accessible only to service_role; authenticated users cannot grant paid access.
 7. Enable billing in staging and run every acceptance check below. Keep production disabled until these pass and support, privacy, terms, tax and refund arrangements are ready.
 8. Repeat with live credentials and live plan codes only after USD approval. Redeploy after changing environment values. Avoid real payment tests without the owner's explicit approval.
 
