@@ -13,6 +13,7 @@ import {
   Settings2,
   SlidersHorizontal,
   Sparkles,
+  Target,
 } from "lucide-react";
 import { api } from "@/lib/client";
 import { bySite, changes, timeline, snapshot } from "@/lib/toolkit";
@@ -184,7 +185,13 @@ export function Overview({
   children: React.ReactNode;
   profile: AgencyProfile;
   navigate: (
-    view: "settings" | "prospects" | "pipeline" | "watch" | "compare",
+    view:
+      | "matches"
+      | "settings"
+      | "prospects"
+      | "pipeline"
+      | "watch"
+      | "compare",
   ) => void;
   demo: boolean;
 }) {
@@ -250,9 +257,14 @@ export function Overview({
               : "Your prospects, reports and next conversations."}
           </p>
         </div>
-        <button className="btn primary" onClick={start}>
-          <ScanLine size={16} /> Audit a website
-        </button>
+        <div className="button-row">
+          <button className="btn" onClick={() => navigate("matches")}>
+            <Target size={16} /> Company matches
+          </button>
+          <button className="btn primary" onClick={start}>
+            <ScanLine size={16} /> Audit a website
+          </button>
+        </div>
       </div>
       {children}
       <div className="hub-metrics">

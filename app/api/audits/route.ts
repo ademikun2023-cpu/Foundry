@@ -1,3 +1,4 @@
+import { directoryEntry } from "@/lib/company-directory";
 import {
   ApiError,
   adminDb,
@@ -55,7 +56,11 @@ export async function POST(req: Request) {
     // Only server-signed search records can supply claims attributed to Google.
     const business = input.sourceToken
       ? verifiedBusiness(input.sourceToken, user.id)
-      : { name: input.name, website: input.website };
+      : {
+          ...directoryEntry(input.website),
+          name: input.name,
+          website: input.website,
+        };
     if (business.website) {
       try {
         parsePublicUrl(business.website);

@@ -33,6 +33,8 @@ Open `http://localhost:3000`. No keys are required to explore `/dashboard` with 
 - Transparent weighted scoring, evidence coverage, explicit unknowns and limitations.
 - Saved reports, pipeline stages, private notes, deletion, search, filtering and CSV export.
 - Branded standalone HTML reports, clean print / save-as-PDF, and revocable 30-day report links that exclude private notes and outreach.
+- Company matches (`/dashboard?view=matches`) ranks new leads from the inbox and saved audits by service and evidence. Directory searches use a curated set of first-party sites in Lagos, Abuja, London and New York; they are independent of Google billing. Successful batches spend one search credit; empty batches and saves do not. Each introduction uses one outreach allowance. Audit & draft uses an audit plus outreach. Only the audit-backed flow saves drafts to the report; quick intros use tab storage.
+- The founder dashboard shows 30-day CSV health counters, grouped by outcome. Preview warnings are separate from saved-row totals. No raw CSV, private lead data or errors go into the counters.
 - Editable email, DM and follow-up drafts with service/tone controls; optional Claude generation with a template fallback.
 - Persistent agency branding, a first-audit onboarding flow, and dated follow-up reminders.
 - Paystack hosted checkout, subscription management and signature-verified payment webhooks (disabled until provider setup and live acceptance checks).

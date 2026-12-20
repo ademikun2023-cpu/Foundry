@@ -1,5 +1,6 @@
 import { isFollowUpDue, localDate } from "./agency";
 import { draftEvidence, suggestFocus } from "./outreach";
+import { category, serviceFit } from "./service-fit";
 import { bySite, changes, siteKey, timeline } from "./toolkit";
 import type { Audit, Activity, AgencyProfile, Business } from "./types";
 
@@ -43,11 +44,14 @@ export function shortlist(
         return [];
       const e = suggestFocus(draftEvidence(a), service);
       if (!e) return [];
+      const industry = category(a.business);
+      const bonus =
+        industry && serviceFit(service).clients.includes(industry) ? 20 : 0;
       return [
         {
           a,
           reason: e.fact,
-          rank: ((a.scoring.score ?? 0) * a.scoring.coverage) / 100,
+          rank: bonus + ((a.scoring.score ?? 0) * a.scoring.coverage) / 100,
         },
       ];
     })

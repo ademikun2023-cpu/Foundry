@@ -7,6 +7,7 @@ export const STAGES: Stage[] = [
 ];
 export type Plan = "free" | "starter" | "growth" | "agency";
 export type Business = {
+  industry?: import("./service-fit").Industry;
   placeId?: string;
   name: string;
   website: string | null;

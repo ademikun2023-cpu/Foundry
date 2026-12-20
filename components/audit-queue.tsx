@@ -8,7 +8,11 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { api, downloadFile } from "@/lib/client";
-import { importProspects } from "@/lib/import-prospects";
+import {
+  inspectImport,
+  ImportError,
+  type PreviewOutcome,
+} from "@/lib/import-prospects";
 import type { Audit, AuditJob, Business } from "@/lib/types";
 export default function AuditQueue({
   remaining,
@@ -31,6 +35,7 @@ export default function AuditQueue({
 }) {
   const [jobs, setJobs] = useState<AuditJob[]>([]),
     [text, setText] = useState(""),
+    [duplicates, setDuplicates] = useState(0),
     [preview, setPreview] = useState<Business[]>([]),
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
@@ -110,7 +115,11 @@ export default function AuditQueue({
       onUsage();
     }
   }
+  function trackPreview(reason: PreviewOutcome) {
+    if (!demo) void api("/api/daily/preview", { reason }).catch(() => {});
+  }
   function updateText(value: string) {
+    setDuplicates(0);
     setText(value);
     setPreview([]);
     setError("");
@@ -158,6 +167,19 @@ export default function AuditQueue({
                   placeholder={
                     "https://example.com\nhttps://another-business.com"
                   }
+                  onPaste={(e) => {
+                    const t = e.currentTarget;
+                    if (
+                      t.value.length -
+                        (t.selectionEnd - t.selectionStart) +
+                        e.clipboardData.getData("text").length >
+                      50000
+                    ) {
+                      e.preventDefault();
+                      trackPreview("size");
+                      setError("Paste a smaller list. Nothing was pasted.");
+                    }
+                  }}
                   maxLength={50000}
                 />
               </label>
@@ -171,11 +193,21 @@ export default function AuditQueue({
                     onChange={async (e) => {
                       const file = e.target.files?.[0];
                       if (!file) return;
+                      e.target.value = "";
+                      updateText("");
                       if (file.size > 50000) {
+                        trackPreview("size");
                         setError("Choose a CSV smaller than 50 KB.");
                         return;
                       }
-                      updateText(await file.text());
+                      try {
+                        updateText(await file.text());
+                      } catch {
+                        trackPreview("file");
+                        setError(
+                          "Could not read this file. Try exporting your CSV again.",
+                        );
+                      }
                     }}
                   />
                 </label>
@@ -195,9 +227,15 @@ export default function AuditQueue({
                   className="btn"
                   onClick={() => {
                     try {
-                      setPreview(importProspects(text, 500));
+                      const result = inspectImport(text);
+                      setPreview(result.items);
+                      setDuplicates(result.duplicates);
+                      if (result.duplicates) trackPreview("duplicates");
                       setError("");
                     } catch (e) {
+                      trackPreview(
+                        e instanceof ImportError ? e.reason : "file",
+                      );
                       setError((e as Error).message);
                     }
                   }}
@@ -207,6 +245,12 @@ export default function AuditQueue({
               </div>
               {preview.length > 0 && (
                 <>
+                  {duplicates > 0 && (
+                    <p role="status">
+                      {duplicates} duplicate {duplicates === 1 ? "row" : "rows"}{" "}
+                      skipped in this file.
+                    </p>
+                  )}
                   <ul className="import-preview">
                     {preview.map((b) => (
                       <li key={b.website}>
@@ -222,15 +266,15 @@ export default function AuditQueue({
                       disabled={busy}
                       onClick={() =>
                         action(async () => {
-                          const { added } = await api<{ added: number }>(
-                            "/api/daily",
-                            { text },
-                          );
+                          const { added, skipped } = await api<{
+                            added: number;
+                            skipped: number;
+                          }>("/api/daily", { text });
                           setNotice(
                             added +
                               " added to your inbox. " +
-                              (preview.length - added) +
-                              " already imported or audited.",
+                              skipped +
+                              " skipped (duplicate or already saved).",
                           );
                           updateText("");
                           setExpanded(false);
@@ -250,7 +294,11 @@ export default function AuditQueue({
                     preview.length <= 5 && (
                       <button
                         className="btn primary"
-                        disabled={busy || running.length > 0 || preview.length > remaining}
+                        disabled={
+                          busy ||
+                          running.length > 0 ||
+                          preview.length > remaining
+                        }
                         onClick={() =>
                           action(async () => {
                             requestId.current ??= crypto.randomUUID();
@@ -297,7 +345,12 @@ export default function AuditQueue({
             </div>
             <button
               className="btn primary"
-              disabled={!selected.length || selected.length > remaining || busy || !!running.length}
+              disabled={
+                !selected.length ||
+                selected.length > remaining ||
+                busy ||
+                !!running.length
+              }
               onClick={() =>
                 action(async () => {
                   inboxRequest.current ??= crypto.randomUUID();
@@ -339,7 +392,11 @@ export default function AuditQueue({
                       <input
                         type="checkbox"
                         checked={checked}
-                        disabled={busy || (!checked && selected.length >= Math.min(5, remaining))}
+                        disabled={
+                          busy ||
+                          (!checked &&
+                            selected.length >= Math.min(5, remaining))
+                        }
                         onChange={() => {
                           inboxRequest.current = null;
                           setChosen(

@@ -35,6 +35,7 @@ export default function Report({
   profile,
   onRetry,
   exhausted,
+  startWithOutreach,
 }: {
   audit: Audit;
   onClose: () => void;
@@ -46,9 +47,10 @@ export default function Report({
   profile: AgencyProfile;
   onRetry: (audit: Audit) => Promise<void>;
   exhausted?: boolean;
+  startWithOutreach?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const [tab, setTab] = useState("evidence");
+  const [tab, setTab] = useState(startWithOutreach ? "outreach" : "evidence");
   const [notes, setNotes] = useState(audit.notes);
   const [followUpDate, setFollowUpDate] = useState(audit.followUpDate || "");
   const [amount, setAmount] = useState(audit.deal_amount?.toString() ?? "");
@@ -223,7 +225,11 @@ export default function Report({
                     disabled={Boolean(busy)}
                     onClick={() => action("retry-checks", () => onRetry(audit))}
                   >
-                    {exhausted ? "View plans" : busy === "retry-checks" ? "Retrying…" : "Run fresh checks · 1 credit"}
+                    {exhausted
+                      ? "View plans"
+                      : busy === "retry-checks"
+                        ? "Retrying…"
+                        : "Run fresh checks · 1 credit"}
                   </button>
                 </div>
               )}

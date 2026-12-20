@@ -67,7 +67,7 @@ export default function OutreachEditor({
         Pick a finding to lead with. You can edit the email, DM and follow-up
         before copying them.
       </p>
-      {choices.length > 1 && (
+      {choices.length > 0 && (
         <ChoiceGroup
           label="Lead with"
           variant="chips"
@@ -86,10 +86,10 @@ export default function OutreachEditor({
       <div className="draft-evidence" aria-live="polite">
         <FileCheck2 size={19} style={{ flexShrink: 0 }} />
         <div>
-          <strong>{selected?.title ?? "No measured gap"}</strong>
+          <strong>{selected?.title ?? "Introduction"}</strong>
           <p>
             {selected?.fact ??
-              "This audit didn’t identify an issue to pitch. The draft will be a general introduction."}
+              "No finding matches this service. The draft will ask about the business instead of claiming a problem."}
           </p>
           {selected && (
             <small>

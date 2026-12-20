@@ -20,7 +20,26 @@ import Brand from "@/components/brand";
 import { browserDb } from "@/lib/client";
 import s from "./founder.module.css";
 
+const failureLabels: Record<string, string> = {
+  file: "Couldn’t read file",
+  size: "File too large",
+  quotes: "Unclosed CSV quotes",
+  website: "Missing or invalid lead",
+  empty: "No websites",
+  limit: "Too many websites",
+  validation: "Invalid save request or URL",
+  capacity: "Inbox full",
+  storage: "Save failed",
+};
 type Metrics = {
+  imports?: {
+    saved: number;
+    added: number;
+    skipped: number;
+    warnings: number;
+    failed: number;
+    reasons: Record<string, number>;
+  };
   asOf: string;
   includeSelf: boolean;
   registered: number;
@@ -298,6 +317,40 @@ function Snapshot({ report: r }: { report: Metrics }) {
           </div>
         </section>
       </div>
+      {r.imports && (
+        <div className={s.split}>
+          <section className={s.panel}>
+            <h2>CSV imports</h2>
+            <p>Lead inbox · Last 30 days</p>
+            <div className={s.row}>
+              Imports saved<b>{number(r.imports.saved)}</b>
+            </div>
+            <div className={s.row}>
+              Rows added<b>{number(r.imports.added)}</b>
+            </div>
+            <div className={s.row}>
+              Duplicate or existing rows skipped
+              <b>{number(r.imports.skipped)}</b>
+            </div>
+            <div className={s.row}>
+              Previews with duplicates<b>{number(r.imports.warnings)}</b>
+            </div>
+          </section>
+          <section className={s.panel}>
+            <h2>Import failures · {number(r.imports.failed)}</h2>
+            <p>Preview and save attempts · Last 30 days</p>
+            {r.imports.failed === 0 && <p>No failures recorded.</p>}
+            {Object.entries(r.imports.reasons)
+              .sort((a, b) => b[1] - a[1])
+              .map(([reason, n]) => (
+                <div className={s.row} key={reason}>
+                  {failureLabels[reason] || "Other"}
+                  <b>{number(n)}</b>
+                </div>
+              ))}
+          </section>
+        </div>
+      )}
       <p className={s.note}>
         {r.awaitingAudit === 1
           ? "1 verified account hasn’t"

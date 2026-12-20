@@ -27,6 +27,7 @@ import {
   Settings2,
   Store,
   Telescope,
+  Target,
   ScanLine,
   ShieldCheck,
   Sparkles,
@@ -59,6 +60,7 @@ import { isFollowUpDue } from "@/lib/agency";
 import Discovery from "./daily-discovery";
 import { Daily, PipelineValue } from "./daily";
 import { money, type DailyData } from "@/lib/daily";
+import CompanyMatches from "./company-matches";
 import Report from "./report";
 import { PricingCards } from "./pricing";
 import ChoiceGroup from "./choice-group";
@@ -66,6 +68,7 @@ import type { BillingInterval, PaidPlan } from "@/lib/plans";
 
 type View =
   | "overview"
+  | "matches"
   | "watch"
   | "compare"
   | "discover"
@@ -85,6 +88,7 @@ export default function Workspace() {
   const [view, setView] = useState<View>(
     [
       "overview",
+      "matches",
       "compare",
       "watch",
       "discover",
@@ -97,6 +101,8 @@ export default function Workspace() {
         ? "discover"
         : "overview",
   );
+  const [draftId, setDraftId] = useState<string | null>(null);
+  const [profileReady, setProfileReady] = useState(false);
   const [setupFor, setSetupFor] = useState<string | null>(null);
   const [session, setSession] = useState<Session | null>(null),
     [loading, setLoading] = useState(true),
@@ -312,6 +318,8 @@ export default function Workspace() {
     setDaily({ events: [], inbox: [] });
     setAccount(null);
     setProfile(defaultProfile);
+    setProfileReady(false);
+    setDraftId(null);
     setSetupFor(null);
     setError("");
     if (session) {
@@ -320,6 +328,7 @@ export default function Workspace() {
         .then((r) => {
           if (!active) return;
           setProfile(r.profile);
+          setProfileReady(true);
           if (r.profile.market && !params.get("q")) setCity(r.profile.market);
           if (r.profile.industry && !params.get("q"))
             setNiche(r.profile.industry);
@@ -525,7 +534,9 @@ export default function Workspace() {
             ...(options || { service: profile.service, tone: profile.tone }),
           })
         ).outreach;
-    saveAudits(audits.map((a) => (a.id === audit.id ? { ...a, outreach } : a)));
+    const attach = (rows: Audit[]) => rows.map((a) => (a.id === audit.id ? { ...a, outreach } : a));
+    if (demo) saveAudits(attach(audits));
+    else setAudits(attach);
     await refreshAccount();
     return outreach;
   }
@@ -654,6 +665,7 @@ export default function Workspace() {
   }
   const navs = [
     { key: "overview" as View, label: "Daily", icon: House },
+    { key: "matches" as View, label: "Company matches", icon: Target },
     {
       key: "discover" as View,
       label: config.search ? "Discover" : "Website audits",
@@ -895,7 +907,7 @@ export default function Workspace() {
                   </button>
                 </div>
               )}
-              {free && auditUsage && (view === "discover" || view === "watch" ||
+              {free && auditUsage && (view === "matches" || view === "discover" || view === "watch" ||
                 (view === "overview" && (exhausted || config.search))) && (
                 <aside className="automation-usage" role="status">
                   <div>
@@ -913,6 +925,49 @@ export default function Workspace() {
                   </button>
                 </aside>
               )}
+              {view === "matches" && (demo || (profileReady && account) ? (
+                <CompanyMatches
+                  key={session?.user.id || "sample"}
+                  user={session?.user.id}
+                  profile={profile}
+                  audits={audits}
+                  inbox={daily.inbox}
+                  busy={busy}
+                  exhausted={exhausted}
+                  searchPaused={searchPaused}
+                  perform={perform}
+                  saveProfile={async (next) => {
+                    if (demo) {
+                      localStorage.setItem("foundry.sample.profile",JSON.stringify(next));
+                    } else {
+                      await api("/api/profile",next,"PUT");
+                    }
+                    setProfile(next);
+                    setNiche(next.industry || "Plumber");
+                    setCity(next.market || "");
+                    setSetupFor(null);
+                  }}
+                  openDraft={async (business,existing) => {
+                    const a = existing ?? await scan(business);
+                    if (!a.outreach) {
+                      try {
+                        await draft(a, {service:profile.service,tone:profile.tone});
+                      } catch (error) {
+                        if(!existing) setNotice("Audit saved. You can retry the draft without another audit.");
+                        throw error;
+                      }
+                    }
+                    setDraftId(a.id);
+                    setSelected(a.id);
+                  }}
+                  saveLead={async (website) => {
+                    const {business}=await api<{business:Business}>("/api/matches/save",{website});
+                    setDaily(d=>({...d,inbox:[business,...d.inbox.filter(b=>b.website!==website)]}));
+                    setNotice(business.name+" saved to your lead inbox.");
+                  }}
+                  importLeads={() => nav("discover")}
+                />
+              ) : !error && <p role="status">Loading your preferences…</p>)}
               {view === "overview" && (
                 <Overview
                   profile={profile}
@@ -1680,6 +1735,7 @@ export default function Workspace() {
             !demo && config.ai && !!account && account.plan !== "free"
           }
           key={selectedAudit.id}
+          startWithOutreach={selectedAudit.id===draftId}
           audit={selectedAudit}
           agency={agency}
           profile={profile}
@@ -1702,7 +1758,7 @@ export default function Workspace() {
             }
           }}
           exhausted={exhausted}
-          onClose={() => setSelected(null)}
+          onClose={() => {setSelected(null);setDraftId(null);}}
           onUpdate={update}
           onDelete={remove}
           onDraft={draft}

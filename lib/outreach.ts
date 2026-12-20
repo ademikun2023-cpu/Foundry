@@ -1,3 +1,4 @@
+import { conversation, serviceFit } from "./service-fit";
 import type { Audit, DraftOptions, DraftTopic, Outreach } from "./types";
 
 export type DraftEvidence = {
@@ -68,14 +69,49 @@ export function draftEvidence(audit: Audit): DraftEvidence[] {
 }
 
 export function suggestFocus(items: DraftEvidence[], service: string) {
-  const matches: Record<DraftTopic, RegExp> = {
-    speed: /speed|performance|web vitals/i,
-    reviews: /reviews?|reputation|local seo|google business/i,
-    booking: /book|appointment|scheduling|conversion/i,
-    viewport: /responsive|mobile design|mobile ux/i,
-    https: /https|certificate|ssl/i,
+  for (const id of serviceFit(service).topics) {
+    const found = items.find((item) => item.id === id);
+    if (found) return found;
+  }
+}
+
+export function introductoryDraft(
+  business: Audit["business"],
+  agency: string,
+  options: Pick<DraftOptions, "service" | "tone">,
+): Outreach {
+  const { service, tone } = options;
+  const { prompt, offer, intro } = conversation(business, service);
+  const name = business.name.replace(/[\r\n]+/g, " ").trim();
+  const greeting = (tone === "direct" ? "Hello " : "Hi ") + name + " team,";
+  const signature = agency === "Your agency" ? "" : "\n\nBest,\n" + agency;
+  const ask =
+    tone === "direct"
+      ? "Can I send " + offer + "?"
+      : "I’d be happy to send over " + offer + " if that would help.";
+  return {
+    service,
+    tone,
+    source: "template",
+    subject: (service + " for " + name).slice(0, 200),
+    email: [
+      greeting,
+      prompt,
+      intro + " " + ask + signature,
+      "If this isn’t relevant, let me know and I won’t follow up.",
+    ].join("\n\n"),
+    dm: [greeting, prompt, intro, ask].join(" "),
+    followUp:
+      greeting +
+      "\n\nIs " +
+      service +
+      " a priority for " +
+      name +
+      " right now? I can send " +
+      offer +
+      " if that would help." +
+      signature,
   };
-  return items.find((item) => matches[item.id].test(service)) ?? items[0];
 }
 
 export type DraftCopy = { offer: string; dmAsk: string; followUpAsk: string };
@@ -88,48 +124,40 @@ export function composeDraft(
   copy?: DraftCopy,
 ): Outreach {
   const { service, tone } = options;
+  if (!evidence) return introductoryDraft(audit.business, agency, options);
   const direct = tone === "direct";
   const name = audit.business.name.replace(/[\r\n]+/g, " ").trim();
   const greeting = `${direct ? "Hello" : "Hi"} ${name} team,`;
-  const topic = evidence
-    ? {
-        speed: "mobile speed",
-        reviews: "Google reviews",
-        booking: "online booking",
-        https: "HTTPS",
-        viewport: "mobile layout",
-      }[evidence.id]
-    : service;
-  const fact =
-    evidence?.fact ?? `I’m reaching out about ${service} for ${name}.`;
-  const step = evidence?.nextStep ?? "learn what you’d like to improve";
-  const example = evidence
-    ? {
-        booking: [
-          "a quick walkthrough of the booking steps",
-          "How do customers usually book after hours?",
-        ],
-        speed: [
-          "a breakdown of what loads first",
-          "Would it help to see which elements load last on mobile?",
-        ],
-        reviews: [
-          "a sample message for requesting honest feedback",
-          "Do you already ask customers for feedback after a visit?",
-        ],
-        viewport: [
-          "a side-by-side mobile preview",
-          "Would a phone preview of the layout help?",
-        ],
-        https: [
-          "a short redirect checklist",
-          "Would you like me to check where the HTTP link leads?",
-        ],
-      }[evidence.id]
-    : [
-        "a few ideas for " + service,
-        "Is this a priority for your team right now?",
-      ];
+  const topic = {
+    speed: "mobile speed",
+    reviews: "Google reviews",
+    booking: "online booking",
+    https: "HTTPS",
+    viewport: "mobile layout",
+  }[evidence.id];
+  const { fact, nextStep: step } = evidence;
+  const example = {
+    booking: [
+      "a quick walkthrough of the booking steps",
+      "How do customers usually book after hours?",
+    ],
+    speed: [
+      "a breakdown of what loads first",
+      "Would it help to see which elements load last on mobile?",
+    ],
+    reviews: [
+      "a sample message for requesting honest feedback",
+      "Do you already ask customers for feedback after a visit?",
+    ],
+    viewport: [
+      "a side-by-side mobile preview",
+      "Would a phone preview of the layout help?",
+    ],
+    https: [
+      "a short redirect checklist",
+      "Would you like me to check where the HTTP link leads?",
+    ],
+  }[evidence.id];
   const offer =
     copy?.offer ??
     (direct
@@ -142,9 +170,7 @@ export function composeDraft(
       : `I can send ${example[0]} if it’s helpful. Should I put that together?`);
   const dmAsk = copy?.dmAsk ?? (direct ? `Want ${example[0]}?` : example[1]);
   const signature = agency === "Your agency" ? "" : `\n\nBest,\n${agency}`;
-  const intro = evidence
-    ? `I work on ${service === "Website improvements" ? "website improvements" : service}. `
-    : "";
+  const intro = conversation(audit.business, service).intro + " ";
   return {
     service,
     tone,
@@ -155,7 +181,7 @@ export function composeDraft(
       : `A question about ${name}’s ${topic}`
     ).slice(0, 200),
     email: `${greeting}\n\n${fact}\n\n${intro}${offer}${signature}\n\nIf this isn’t relevant, let me know and I won’t follow up.`,
-    dm: `${greeting} ${fact} ${dmAsk}`,
+    dm: `${greeting} ${intro}${fact} ${dmAsk}`,
     followUp: `${greeting}\n\nFollowing up on my note about ${topic}. ${followUp}${signature}`,
   };
 }

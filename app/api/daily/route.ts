@@ -1,3 +1,5 @@
+import { directoryEntry } from "@/lib/company-directory";
+import { recordImport } from "@/lib/import-health";
 import {
   adminDb,
   ApiError,
@@ -7,7 +9,7 @@ import {
   route,
 } from "@/lib/server";
 import { parsePublicUrl } from "@/lib/safe-fetch";
-import { importProspects } from "@/lib/import-prospects";
+import { inspectImport, ImportError } from "@/lib/import-prospects";
 import { z } from "zod";
 
 export function GET(req: Request) {
@@ -31,22 +33,33 @@ export function GET(req: Request) {
         503,
         "Could not refresh your activity and lead inbox.",
       );
-    return json({ events: activity.data, inbox: inbox.data });
+    return json({
+      events: activity.data,
+      inbox: inbox.data.map((lead) => {
+        const entry = directoryEntry(lead.website);
+        return entry ? { ...entry, ...lead } : lead;
+      }),
+    });
   });
 }
 export function POST(req: Request) {
   return route(req, async () => {
     const { user } = await authenticate(req);
-    const { text } = await readBody(
-      req,
-      z.object({ text: z.string().max(50000) }),
-      220000,
-    );
-    let items;
+    let result;
     try {
-      items = importProspects(text, 500);
-      for (const row of items) parsePublicUrl(row.website!);
-    } catch {
+      const { text } = await readBody(
+        req,
+        z.object({ text: z.string().max(50000) }),
+        220000,
+      );
+      result = inspectImport(text);
+      for (const row of result.items) parsePublicUrl(row.website!);
+    } catch (e) {
+      await recordImport(
+        user.id,
+        e instanceof ImportError ? e.reason : "validation",
+      );
+      if (e instanceof ApiError) throw e;
       throw new ApiError(
         400,
         "Check your CSV. Use public websites on standard ports only.",
@@ -54,16 +67,23 @@ export function POST(req: Request) {
     }
     const { data, error } = await adminDb().rpc("save_leads", {
       owner_id: user.id,
-      items,
+      items: result.items,
     });
-    if (error)
+    if (error) {
+      await recordImport(
+        user.id,
+        error.code === "P0001" ? "capacity" : "storage",
+      );
       throw new ApiError(
         error.code === "P0001" ? 409 : 503,
         error.code === "P0001"
           ? "Keep at most 500 pending leads. Audit or remove some first."
           : "Could not save the import.",
       );
-    return json({ added: data });
+    }
+    const skipped = result.items.length + result.duplicates - data;
+    await recordImport(user.id, "saved", data, skipped);
+    return json({ added: data, skipped });
   });
 }
 export function DELETE(req: Request) {

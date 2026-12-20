@@ -287,7 +287,15 @@ test("database migration enforces ownership, quotas and billing authority", asyn
       insert into private.founder_access values ('${userA}', 'owner@example.org');
       insert into audits(user_id,payload,created_at) values
         ('${userB}','{}',now()),('${userB}','{}',now()-interval '1 day');
+      set role service_role;
+      select record_import('${userA}','file',0,0), record_import('${userB}','saved',2,1),
+        record_import('${userB}','quotes',0,0),record_import('${userB}','quotes',0,0),
+        record_import('${userB}','duplicates',0,0);
+      reset role;
       set role authenticated; set request.jwt.claim.sub='${userB}'`);
+      await assert.rejects(db.query("select * from private.import_health"),/permission denied/);
+      await assert.rejects(db.query("select private.import_summary(true)"),/Founder access required/);
+      await assert.rejects(db.query(`select record_import('${userB}','file',0,0)`),/permission denied/);
       await assert.rejects(
         db.query("select founder_metrics(true)"),
         /Founder access required/,
@@ -308,6 +316,7 @@ test("database migration enforces ownership, quotas and billing authority", asyn
           registered: number;
           audits: number;
           returning: number;
+          imports: unknown;
           timeline: { audits: number }[];
         };
       }>(
@@ -316,6 +325,8 @@ test("database migration enforces ownership, quotas and billing authority", asyn
       const { allowed, total, metrics } = result.rows[0];
       assert.equal(allowed, true);
       assert.equal(total, 2);
+      assert.deepEqual(metrics.imports, { saved:1,added:2,skipped:1,warnings:1,failed:2,reasons:{quotes:2} });
+      assert.equal((await db.query<{n:number}>("select (founder_metrics(true)->'imports'->>'failed')::int n")).rows[0].n,3);
       assert.equal(metrics.registered, 1);
       assert.equal(metrics.audits, 2);
       assert.equal(metrics.returning, 1);
