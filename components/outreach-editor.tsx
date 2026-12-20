@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { logActivity } from "@/lib/client";
 import { Copy, Mail, FileCheck2 } from "lucide-react";
 import type {
   AgencyProfile,
@@ -227,6 +228,7 @@ export default function OutreachEditor({
                   await navigator.clipboard.writeText(
                     `Subject: ${draft.subject}\n\n${draft.email}`,
                   );
+                  if (!audit.demo) logActivity("copy");
                   setMessage("Email copied.");
                 })
               }
@@ -250,6 +252,7 @@ export default function OutreachEditor({
               onClick={() =>
                 action(async () => {
                   await navigator.clipboard.writeText(draft.dm!);
+                  if (!audit.demo) logActivity("copy");
                   setMessage("DM copied.");
                 })
               }
@@ -276,6 +279,7 @@ export default function OutreachEditor({
                 onClick={() =>
                   action(async () => {
                     await navigator.clipboard.writeText(draft.followUp);
+                    if (!audit.demo) logActivity("copy");
                     setMessage("Follow-up copied.");
                   })
                 }

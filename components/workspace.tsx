@@ -34,7 +34,7 @@ import {
   X,
 } from "lucide-react";
 import { authReturn } from "@/lib/auth-return";
-import { api, browserDb, csvCell, downloadFile } from "@/lib/client";
+import { api, logActivity, browserDb, csvCell, downloadFile } from "@/lib/client";
 import { demoAudits } from "@/lib/demo";
 import { templateOutreach } from "@/lib/outreach";
 import type {
@@ -46,7 +46,10 @@ import type {
   Stage,
 } from "@/lib/types";
 import { STAGES } from "@/lib/types";
-import { Setup, Overview, Research } from "./agency-hub";
+import FirstMatch from "./first-match";
+import Reminders from "./reminders";
+import { companyKey } from "@/lib/matches";
+import { Overview, Research } from "./agency-hub";
 import Brand, { Wordmark } from "./brand";
 import AgencySettings from "./agency-settings";
 import AuditQueue from "./audit-queue";
@@ -60,7 +63,7 @@ import { isFollowUpDue } from "@/lib/agency";
 import Discovery from "./daily-discovery";
 import { Daily, PipelineValue } from "./daily";
 import { money, type DailyData } from "@/lib/daily";
-import CompanyMatches from "./company-matches";
+import CompanyMatches, { type Results } from "./company-matches";
 import Report from "./report";
 import { PricingCards } from "./pricing";
 import ChoiceGroup from "./choice-group";
@@ -102,6 +105,7 @@ export default function Workspace() {
         : "overview",
   );
   const [draftId, setDraftId] = useState<string | null>(null);
+  const [firstResults, setFirstResults] = useState<Results>();
   const [profileReady, setProfileReady] = useState(false);
   const [setupFor, setSetupFor] = useState<string | null>(null);
   const [session, setSession] = useState<Session | null>(null),
@@ -265,7 +269,9 @@ export default function Workspace() {
     // A session failure must never be interpreted as permission to show a demo.
     const preview = !result.callback && url.searchParams.get("sample") === "1";
     const login = (issue?: string) => {
-      location.replace(issue ? "/login?issue=" + issue : "/login");
+      const next = url.searchParams.get("view");
+      const back = next === "pipeline" || next === "matches" ? "?next=" + next : "";
+      location.replace(issue ? "/login?issue=" + issue : "/login" + back);
     };
     if (result.error) {
       login(result.error);
@@ -319,10 +325,12 @@ export default function Workspace() {
     setAccount(null);
     setProfile(defaultProfile);
     setProfileReady(false);
+    setFirstResults(undefined);
     setDraftId(null);
     setSetupFor(null);
     setError("");
     if (session) {
+      logActivity("visit");
       setAudits([]);
       api<{ profile: AgencyProfile; configured: boolean }>("/api/profile")
         .then((r) => {
@@ -658,6 +666,7 @@ export default function Workspace() {
   function nav(next: View) {
     window.scrollTo(0, 0);
     if (next === "discover") setDirect(true);
+    if (next !== "matches") setFirstResults(undefined);
     setView(next);
     setMobile(false);
     setNotice("");
@@ -677,6 +686,9 @@ export default function Workspace() {
     { key: "watch" as View, label: "Watchlist", icon: Eye },
     { key: "settings" as View, label: "Settings", icon: Settings2 },
   ];
+  const needsSetup = !!session && setupFor === session.user.id && view === "overview"
+    && !audits.length && !paymentReference && !searchPaused;
+  const waitingForProfile = session && view === "overview" && !error && (!profileReady || !account);
   if (loading) return <main className="loading-page" role="status">Opening your workspace…</main>;
   return (
     <div className="workspace">
@@ -873,20 +885,20 @@ export default function Workspace() {
                   {notice}
                 </div>
               )}
-              {session &&
-                setupFor === session.user.id &&
-                (view === "overview" || view === "discover") && (
-                  <Setup
+              {waitingForProfile && <p role="status">Opening your workspace…</p>}
+              {session && needsSetup && !waitingForProfile && account && (
+                  <FirstMatch
                     key={session.user.id}
                     profile={profile}
-                    save={(p) => {
+                    exclude={[...new Set(daily.inbox.map(companyKey))]}
+                    onFound={(p, result) => {
                       setProfile(p);
-                      if (p.market) setCity(p.market);
+                      setCity(p.market || "");
                       setNiche(p.industry || "Plumber");
                       setSetupFor(null);
-                      setNotice(
-                        "Preferences saved. You’re ready to audit a website.",
-                      );
+                      setFirstResults(result);
+                      nav("matches");
+                      void refreshAccount();
                     }}
                     skip={() => {
                       try {
@@ -929,6 +941,7 @@ export default function Workspace() {
                 <CompanyMatches
                   key={session?.user.id || "sample"}
                   user={session?.user.id}
+                  initial={firstResults}
                   profile={profile}
                   audits={audits}
                   inbox={daily.inbox}
@@ -968,7 +981,7 @@ export default function Workspace() {
                   importLeads={() => nav("discover")}
                 />
               ) : !error && <p role="status">Loading your preferences…</p>)}
-              {view === "overview" && (
+              {view === "overview" && !waitingForProfile && !needsSetup && (
                 <Overview
                   profile={profile}
                   demo={demo}
@@ -1604,7 +1617,8 @@ export default function Workspace() {
                     </div>
                   </div>
                   <div className="settings-grid">
-                    <AgencySettings
+                    {!demo && <Reminders key={session?.user.id} />}
+                  <AgencySettings
                       profile={profile}
                       onChange={setProfile}
                       onSaved={() => {

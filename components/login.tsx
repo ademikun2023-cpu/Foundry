@@ -20,7 +20,10 @@ import Brand from "./brand";
 import { browserDb } from "@/lib/client";
 export default function Login() {
   const params = useSearchParams();
-  const destination = params.get("next") === "founder" ? "/founder" : "/dashboard";
+  const next = params.get("next");
+  const destination = next === "founder" ? "/founder"
+    : next === "pipeline" ? "/dashboard?view=pipeline"
+    : next === "matches" ? "/dashboard?view=matches" : "/dashboard";
   const [mode, setMode] = useState<"login" | "signup" | "reset" | "password">(
     params.get("reset") === "1"
       ? "password"

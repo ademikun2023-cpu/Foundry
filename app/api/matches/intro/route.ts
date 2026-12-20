@@ -1,3 +1,4 @@
+import { track } from "@/lib/product-events";
 import { z } from "zod";
 import {
   ApiError,
@@ -13,7 +14,7 @@ import { profileSchema } from "@/lib/agency";
 
 export function POST(req: Request) {
   return route(req, async () => {
-    const { db } = await authenticate(req);
+    const { db, user } = await authenticate(req);
     const { website, name, ...options } = await readBody(
       req,
       profileSchema
@@ -32,6 +33,8 @@ export function POST(req: Request) {
       business = data;
     }
     await quota(db, "outreach");
-    return json({ outreach: introductoryDraft(business, name, options) });
+    const outreach = introductoryDraft(business, name, options);
+    await track(user.id, "intro");
+    return json({ outreach });
   });
 }

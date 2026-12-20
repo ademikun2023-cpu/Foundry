@@ -56,6 +56,16 @@ These are enforced monthly allowances, including for annual subscriptions. Updat
 
 The audit route requests a 60-second function duration, with a 38-second PageSpeed timeout and bounded homepage inspection. Verify that the hosting plan supports that duration. A saved result is returned only after its database write succeeds.
 
+## 6. First matches and opt-in email
+
+Apply `20261220111348_first_match_retention.sql` before deploying the new app. The existing founder access check protects the new aggregate funnel. Search and generation counts start at rollout. A returning user has activity on at least two Lagos calendar days (including historical audit days); a pitch copy is not a delivery receipt.
+
+The three setup choices lead directly to directory suggestions. A nonempty search costs one credit; an empty search is free. Fresh accounts can skip setup. For signed-out email links, allow the two exact additional Supabase redirects `/dashboard?view=matches` and `/dashboard?view=pipeline` on the production origin if using OAuth.
+
+Reminders default off. For production delivery set server-only `RESEND_API_KEY` and `REMINDERS_FROM` (a bare email address on a verified sending domain) alongside `CRON_SECRET`, the Supabase settings and HTTPS `APP_URL`, then redeploy. Without the sender settings, users can save preferences but the job stays paused. Do not run the authenticated production cron as a test: it can send real mail.
+
+Vercel calls `/api/cron/reminders` daily at 07:00 UTC. The first run waits at least 12 hours from opt-in. Each run claims up to 60 verified recipients, oldest check first. Due follow-ups take priority; a weekly suggestion is eligible at most once every seven days. No messages go to prospects. Check the function's sent/failed counts in logs and review batch size if daily opt-ins approach 60. Unsubscribing removes the subscription and latest suggestion.
+
 ## Live acceptance checks
 
 - Create and confirm an account, sign out/in, reset the password, and refresh the session.

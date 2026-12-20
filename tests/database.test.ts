@@ -330,6 +330,21 @@ test("database migration enforces ownership, quotas and billing authority", asyn
       assert.equal(metrics.registered, 1);
       assert.equal(metrics.audits, 2);
       assert.equal(metrics.returning, 1);
+      await assert.rejects(db.query("select * from private.product_events"), /permission denied/);
+      await assert.rejects(db.query("select record_product_event($1,'draft')", [userB]), /permission denied/);
+      await db.exec("reset role;set role service_role");
+      for (const k of ["intro","setup","skip","empty","search","intro","copy","copy"]) {
+        await db.query("select record_product_event($1,$2)", [userB,k]);
+      }
+      await db.query("select record_product_event($1,'search')", [userA]);
+      await db.exec("reset role;set role authenticated");
+      const product = (await db.query<{p:unknown}>("select founder_metrics()->'product' p")).rows[0].p;
+      assert.deepEqual(product, {
+        searches: 2, searchers: 1, empty: 1, pitches: 2, intros: 2, writers: 1,
+        returning: 1, optedIn: 0, onboarding: {
+          started: 1, searched: 1, matched: 1, withinMinute: 1, drafted: 1, copied: 1, skipped: 0,
+        },
+      });
       assert.equal(metrics.timeline.length, 30);
       assert.deepEqual(
         metrics.timeline.slice(-2).map((day) => day.audits),
@@ -344,6 +359,31 @@ test("database migration enforces ownership, quotas and billing authority", asyn
       );
     },
   );
+  await t.test("only opted-in verified owners get one claim; unsubscribing cancels pending mail", async () => {
+    await db.exec("reset role;set role authenticated");
+    await assert.rejects(db.query("select * from private.reminders"), /permission denied/);
+    await assert.rejects(db.query("select * from claim_reminders(50)"), /permission denied/);
+    await db.query("select reminder_preference(true)");
+    await db.exec("reset role;update private.reminders set enabled_at=now()-interval '2 days';set role service_role");
+    assert.equal((await db.query("select * from claim_reminders(50)")).rows.length,0);
+    await db.exec("reset role;update auth.users set email_confirmed_at=now();set role service_role");
+    const batch = await db.query<{subscription:string;recipient:string}>("select * from claim_reminders(50)");
+    assert.equal(batch.rows.length,1);
+    const {subscription, recipient} = batch.rows[0];
+    assert.equal(recipient,"owner@example.org");
+    assert.equal((await db.query("select * from claim_reminders(50)")).rows.length,0);
+    await db.query("select finish_reminder($1,(now() at time zone 'Africa/Lagos')::date,false,'https://example.org/')",[subscription]);
+    await db.exec("reset role;set role authenticated");
+    assert.deepEqual((await db.query("select weekly_suggestion() site")).rows,[{site:"https://example.org/"}]);
+    await db.exec("reset role;set role authenticated;set request.jwt.claim.sub='"+userB+"'");
+    assert.deepEqual((await db.query("select weekly_suggestion() site,reminder_preference() enabled")).rows,[{site:null,enabled:false}]);
+    await db.exec("reset role;update private.reminders set last_checked=last_checked-1;set role service_role");
+    assert.deepEqual((await db.query("select opportunity from claim_reminders(50)")).rows,[{opportunity:false}]);
+    await db.query("select unsubscribe_reminder($1)",[subscription]);
+    assert.deepEqual((await db.query("select check_reminder($1,$2) active",[subscription,recipient])).rows,[{active:false}]);
+    await db.exec("reset role;set role authenticated;set request.jwt.claim.sub='"+userA+"'");
+    assert.deepEqual((await db.query("select weekly_suggestion() site")).rows,[{site:null}]);
+  });
   await t.test("Agency annual payments must match the current USD price", async () => {
     await db.exec(
       `reset role; set role authenticated; set request.jwt.claim.sub='${userB}'; select get_account(); set role service_role`,

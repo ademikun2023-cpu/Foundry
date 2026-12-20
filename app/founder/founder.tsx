@@ -31,7 +31,27 @@ const failureLabels: Record<string, string> = {
   capacity: "Inbox full",
   storage: "Save failed",
 };
+type Product = {
+  returning: number;
+  searches: number;
+  searchers: number;
+  empty: number;
+  pitches: number;
+  writers: number;
+  intros: number;
+  optedIn: number;
+  onboarding: {
+    started: number;
+    searched: number;
+    matched: number;
+    withinMinute: number;
+    drafted: number;
+    copied: number;
+    skipped: number;
+  };
+};
 type Metrics = {
+  product?: Product;
   imports?: {
     saved: number;
     added: number;
@@ -74,7 +94,7 @@ const number = (n: number) => n.toLocaleString("en-US");
 export default function Founder() {
   const [report, setReport] = useState<Metrics | null>(null);
   const [error, setError] = useState("");
-  const [include, setInclude] = useState(true);
+  const [include, setInclude] = useState(false);
   const [version, refresh] = useState(0);
   const [loading, setLoading] = useState(true);
 
@@ -227,9 +247,9 @@ function Snapshot({ report: r }: { report: Metrics }) {
     },
     {
       icon: Repeat2,
-      title: "Repeat users",
-      n: r.returning,
-      hint: "Audits on 2+ days",
+      title: "Returning users",
+      n: r.product?.returning ?? r.returning,
+      hint: r.product ? "Active on 2+ days · WAT" : "Audits on 2+ days",
     },
     {
       icon: CreditCard,
@@ -263,6 +283,7 @@ function Snapshot({ report: r }: { report: Metrics }) {
           </article>
         ))}
       </section>
+      {r.product && <ProductPanel data={r.product} />}
       <div className={s.split}>
         <Activity report={r} />
         <section className={s.panel}>
@@ -360,6 +381,81 @@ function Snapshot({ report: r }: { report: Metrics }) {
           " Offer a short walkthrough using a real prospect’s website."}
       </p>
     </>
+  );
+}
+
+function ProductPanel({ data }: { data: Product }) {
+  const f = data.onboarding;
+  const steps = [
+    ["Saw setup", f.started],
+    ["Ran a search", f.searched],
+    ["Found companies", f.matched],
+    ["Generated a pitch", f.drafted],
+    ["Copied a pitch", f.copied],
+  ] as const;
+  return (
+    <div className={s.split}>
+      <section className={s.panel}>
+        <h2>From setup to first pitch</h2>
+        <p>
+          People reaching each step in order. Drop-offs count those who haven’t
+          reached the next step yet.
+        </p>
+        {steps.map(([label, count], index) => {
+          const previous = steps[index - 1]?.[1] ?? 0;
+          return (
+            <div className={s.step} key={label}>
+              <div>
+                {label}
+                <strong>
+                  {number(count)} <span>{pct(count, f.started)}</span>
+                </strong>
+              </div>
+              <div className={s.track}>
+                <i
+                  style={{ width: f.started ? pct(count, f.started) : "0%" }}
+                />
+              </div>
+              {index > 0 && previous > count && (
+                <p>
+                  {number(previous - count)} dropped off before this step
+                  {index === 1 && f.skipped > 0
+                    ? " · " + number(f.skipped) + " chose to skip"
+                    : ""}
+                </p>
+              )}
+            </div>
+          );
+        })}
+        <p className={s.note}>
+          {number(f.withinMinute)} of {number(f.started)} found a company within
+          60 seconds of opening setup.
+        </p>
+      </section>
+      <section className={s.panel}>
+        <h2>Searches and pitches</h2>
+        <p>All tracked users, including people who skipped setup.</p>
+        {[
+          ["Company searches", data.searches],
+          ["People searching", data.searchers],
+          ["Empty searches", data.empty],
+          ["Pitches generated", data.pitches],
+          ["People drafting", data.writers],
+          ["Intro drafts", data.intros],
+          ["Audit pitches", data.pitches - data.intros],
+          ["Email opt-ins", data.optedIn],
+        ].map(([label, value]) => (
+          <div className={s.row} key={label}>
+            {label}
+            <b>{number(Number(value))}</b>
+          </div>
+        ))}
+        <p className={s.note}>
+          Tracking began 20 Dec 2026. Returning users include earlier audit
+          days. Copies don’t confirm a message was sent.
+        </p>
+      </section>
+    </div>
   );
 }
 

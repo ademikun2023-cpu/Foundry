@@ -12,7 +12,7 @@ import {
   Search,
   Target,
 } from "lucide-react";
-import { api } from "@/lib/client";
+import { api, logActivity } from "@/lib/client";
 import type { AgencyProfile, Audit, Business, Outreach } from "@/lib/types";
 import {
   companyKey,
@@ -20,12 +20,14 @@ import {
   workspaceMatches,
   type Match,
 } from "@/lib/matches";
-import { industries } from "@/lib/service-fit";
+import { conversation, industries } from "@/lib/service-fit";
 import ChoiceGroup from "./choice-group";
+import Reminders from "./reminders";
 import s from "./company-matches.module.css";
 
 type Props = {
   user?: string;
+  initial?: Results;
   profile: AgencyProfile;
   audits: Audit[];
   inbox: Business[];
@@ -38,8 +40,13 @@ type Props = {
   saveLead: (website: string) => Promise<void>;
   importLeads: () => void;
 };
-type Results = { query: string; matches: Match[]; more: boolean; time: number };
-const prefs = (p: AgencyProfile) => ({
+export type Results = {
+  query: string;
+  matches: Match[];
+  more: boolean;
+  time: number;
+};
+export const prefs = (p: AgencyProfile) => ({
   service: p.service.trim(),
   industry: p.industry?.trim() || "",
   market: p.market?.trim() || "",
@@ -47,6 +54,7 @@ const prefs = (p: AgencyProfile) => ({
 
 export default function CompanyMatches({
   user,
+  initial,
   profile,
   audits,
   inbox,
@@ -60,7 +68,21 @@ export default function CompanyMatches({
   importLeads,
 }: Props) {
   const [fields, setFields] = useState(prefs(profile));
-  const [result, setResult] = useState<Results>();
+  const [result, setResult] = useState<Results | undefined>(initial);
+  type Weekly = { website: string | null; entry: Business | null };
+  const [weekly, setWeekly] = useState<Weekly>();
+  useEffect(() => {
+    if (!user || initial) return;
+    let current = true;
+    api<Weekly>("/api/reminders?suggestion=1")
+      .then((data) => {
+        if (current) setWeekly(data);
+      })
+      .catch(() => {});
+    return () => {
+      current = false;
+    };
+  }, [user, initial]);
   const [count, setCount] = useState(5);
   const [selection, setSelection] = useState("");
   const [intros, setIntros] = useState<Record<string, Outreach>>({});
@@ -87,10 +109,20 @@ export default function CompanyMatches({
   useEffect(() => {
     if (!user) return;
     try {
+      if (initial) {
+        sessionStorage.setItem(cacheKey, JSON.stringify(initial));
+        return;
+      }
       const saved = JSON.parse(sessionStorage.getItem(cacheKey) || "null");
       if (saved && saved.time > Date.now() - 86400000) setResult(saved);
     } catch {}
-  }, [cacheKey, user]);
+  }, [cacheKey, user, initial]);
+  useEffect(() => {
+    if (initial)
+      document
+        .getElementById("new-matches")
+        ?.scrollIntoView({ block: "start" });
+  }, [initial]);
   const params = prefs({ ...profile, ...fields });
   const query = JSON.stringify(params);
   const dirty = query !== JSON.stringify(prefs(profile));
@@ -99,9 +131,29 @@ export default function CompanyMatches({
   const used = new Set(
     [...audits.map((a) => a.business), ...inbox].map(companyKey),
   );
-  const fresh =
+  const directoryRows =
     current?.matches.filter((m) => !used.has(companyKey(m.business))) ?? [];
-  const personal = workspaceMatches(audits, inbox, params);
+  const workspaceRows = workspaceMatches(audits, inbox, params);
+  // Keep the latest emailed company available without running another search.
+  const weeklyEntry = weekly?.entry;
+  const suggestion: Match | undefined =
+    dirty || !weekly?.website
+      ? undefined
+      : weeklyEntry && !used.has(companyKey(weeklyEntry))
+        ? {
+            source: "Directory",
+            business: weeklyEntry,
+            measured: false,
+            rank: 0,
+            reason: conversation(weeklyEntry, profile.service).reason,
+          }
+        : workspaceRows.find(
+            (m) => !m.audit && m.business.website === weekly.website,
+          );
+  const fresh = directoryRows.filter(
+    (m) => !suggestion || m.business.website !== suggestion.business.website,
+  );
+  const personal = workspaceRows.filter((m) => m !== suggestion);
   const draftReady = !dirty && !busy;
   const save = async () => {
     if (dirty) {
@@ -294,6 +346,12 @@ export default function CompanyMatches({
           Import websites
         </button>
       </div>
+      {suggestion && (
+        <section className={s.list}>
+          <h2>This week’s email suggestion</h2>
+          {row(suggestion)}
+        </section>
+      )}
       <form
         className={"hub-card " + s.setup}
         onSubmit={(e) => {
@@ -390,7 +448,7 @@ export default function CompanyMatches({
           Save your preferences to draft outreach. Searching also saves them.
         </p>
       )}
-      {current && (
+      {current && (!suggestion || fresh.length > 0) && (
         <section className={s.list} id="new-matches">
           <h2>
             Directory suggestions <span>{fresh.length}</span>
@@ -401,6 +459,7 @@ export default function CompanyMatches({
               : "No new companies for those filters. Clear a filter, choose another city or import your own list."}
           </p>
           {fresh.map(row)}
+          {user && initial && fresh.length > 0 && <Reminders />}
         </section>
       )}
       <section className={s.list}>
@@ -483,6 +542,7 @@ function Intro({
                 (tab === "email" ? value.subject + "\n\n" : "") +
                   (value[tab] || ""),
               );
+              logActivity("copy");
               setStatus("Copied.");
             } catch {
               setStatus("Select and copy the text above.");

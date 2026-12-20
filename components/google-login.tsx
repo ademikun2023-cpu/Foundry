@@ -24,7 +24,7 @@ type GoogleID = {
 export default function GoogleLogin({
   pending, setBusy, report, destination,
 }: {
-  destination: "/founder" | "/dashboard";
+  destination: "/founder" | "/dashboard" | "/dashboard?view=matches" | "/dashboard?view=pipeline";
   pending: boolean;
   setBusy: (busy: boolean) => void;
   report: (message: string) => void;

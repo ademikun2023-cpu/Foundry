@@ -1,3 +1,4 @@
+import { track } from "@/lib/product-events";
 import { z } from "zod";
 import {
   ApiError,
@@ -88,6 +89,7 @@ export async function POST(req: Request) {
     businesses.forEach((b) => {
       b.sourceToken = signBusiness(b, user.id);
     });
+    await track(user.id, businesses.length ? "search" : "empty");
     return json({
       businesses,
       attribution: "Google Maps",

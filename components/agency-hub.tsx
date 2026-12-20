@@ -12,15 +12,11 @@ import {
   ScanLine,
   Settings2,
   SlidersHorizontal,
-  Sparkles,
   Target,
 } from "lucide-react";
-import { api } from "@/lib/client";
 import { bySite, changes, timeline, snapshot } from "@/lib/toolkit";
 import type { AgencyProfile, Audit, Snapshot } from "@/lib/types";
 import { localDate } from "@/lib/agency";
-import { GoalFields } from "./daily";
-import ChoiceGroup from "./choice-group";
 
 type HubProps = {
   audits: Audit[];
@@ -51,128 +47,6 @@ function yes(value: boolean | null) {
   return value == null ? "Unknown" : value ? "Yes" : "No";
 }
 
-export function Setup({
-  profile,
-  save,
-  skip,
-}: {
-  profile: AgencyProfile;
-  save: (p: AgencyProfile) => void;
-  skip: () => void;
-}) {
-  const [name, setName] = useState(
-      profile.name === "Your agency" ? "" : profile.name,
-    ),
-    [goals, setGoals] = useState(profile),
-    [industry, setIndustry] = useState(profile.industry || ""),
-    [service, setService] = useState(profile.service),
-    [tone, setTone] = useState(profile.tone),
-    [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
-  return (
-    <section className="hub-card setup">
-      <span className="eyebrow">
-        <Sparkles size={15} /> WELCOME TO FOUNDRY
-      </span>
-      <h2>Make this workspace yours.</h2>
-      <p>
-        Set the name on your reports and the audience and tone for your
-        outreach. Change these anytime in Settings.
-      </p>
-      <form
-        className="stack-form"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          setBusy(true);
-          setError("");
-          try {
-            const { profile: p } = await api<{ profile: AgencyProfile }>(
-              "/api/profile",
-              { ...goals, name, service, industry, tone },
-              "PUT",
-            );
-            save(p);
-          } catch (e) {
-            setError((e as Error).message);
-          } finally {
-            setBusy(false);
-          }
-        }}
-      >
-        <div className="setup-fields">
-          <label>
-            Agency or freelancer name
-            <input
-              required
-              minLength={2}
-              maxLength={100}
-              placeholder="Studio North"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </label>
-          <label>
-            Target industry
-            <input
-              required
-              minLength={2}
-              maxLength={100}
-              value={industry}
-              placeholder="Dental clinics"
-              onChange={(e) => setIndustry(e.target.value)}
-            />
-          </label>
-          <label>
-            Main service
-            <input
-              required
-              minLength={2}
-              maxLength={160}
-              value={service}
-              onChange={(e) => setService(e.target.value)}
-            />
-          </label>
-          <GoalFields value={goals} onChange={setGoals} />
-        </div>
-        <ChoiceGroup
-          label="Outreach tone"
-          value={tone}
-          onChange={setTone}
-          options={[
-            { value: "friendly", label: "Friendly" },
-            { value: "direct", label: "Direct" },
-          ]}
-        />
-        {error && (
-          <div role="alert" className="error">
-            {error}
-          </div>
-        )}
-        <div className="button-row">
-          <button
-            className="btn primary"
-            disabled={
-              busy ||
-              !industry.trim() ||
-              name.trim().length < 2 ||
-              service.trim().length < 2
-            }
-          >
-            {busy ? "Saving…" : "Save preferences"} <ArrowRight size={16} />
-          </button>
-          <button
-            className="text-link"
-            type="button"
-            disabled={busy}
-            onClick={skip}
-          >
-            Skip for now
-          </button>
-        </div>
-      </form>
-    </section>
-  );
-}
 export function Overview({
   children,
   profile,

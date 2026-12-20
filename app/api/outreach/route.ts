@@ -1,3 +1,4 @@
+import { track } from "@/lib/product-events";
 import { z } from "zod";
 import {
   ApiError,
@@ -89,6 +90,7 @@ export async function POST(req: Request) {
       .eq("id", auditId)
       .eq("user_id", user.id);
     if (saveError) throw new ApiError(503, "Draft could not be saved.");
+    await track(user.id, "draft");
     return json({ outreach });
   });
 }

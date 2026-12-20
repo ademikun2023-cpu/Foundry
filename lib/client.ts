@@ -38,3 +38,7 @@ export function csvCell(input: unknown) {
   if (/^[=+\-@\t\r\n]/.test(text)) text = "'" + text;
   return '"' + text.replaceAll('"', '""') + '"';
 }
+
+export function logActivity(kind: import("./product-events").BrowserEvent) {
+  void api("/api/activity", { kind }).catch(() => {});
+}

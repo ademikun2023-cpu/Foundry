@@ -1,3 +1,4 @@
+import { track } from "@/lib/product-events";
 import { z } from "zod";
 import { authenticate, json, quota, readBody, route } from "@/lib/server";
 import { directory } from "@/lib/company-directory";
@@ -6,7 +7,7 @@ import { profileSchema } from "@/lib/agency";
 
 export function POST(req: Request) {
   return route(req, async () => {
-    const { db } = await authenticate(req);
+    const { db, user } = await authenticate(req);
     const { exclude, ...prefs } = await readBody(
       req,
       profileSchema
@@ -18,6 +19,7 @@ export function POST(req: Request) {
     );
     const result = directoryMatches(directory, prefs, new Set(exclude));
     if (result.matches.length) await quota(db, "search");
+    await track(user.id, result.matches.length ? "search" : "empty");
     return json(result);
   });
 }
