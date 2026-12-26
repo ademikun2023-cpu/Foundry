@@ -8,6 +8,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { api, downloadFile } from "@/lib/client";
+import { websiteLabel } from "@/lib/website";
 import {
   inspectImport,
   ImportError,
@@ -159,14 +160,15 @@ export default function AuditQueue({
           {expanded && (
             <div className="bulk-form">
               <label>
-                One URL per line, or CSV with name and website columns
+                One domain per line, or a CSV with name and website columns
                 <textarea
                   rows={5}
                   value={text}
                   onChange={(e) => updateText(e.target.value)}
-                  placeholder={
-                    "https://example.com\nhttps://another-business.com"
-                  }
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  placeholder={"example.com\nanother-business.com"}
                   onPaste={(e) => {
                     const t = e.currentTarget;
                     if (
@@ -216,7 +218,7 @@ export default function AuditQueue({
                   onClick={() =>
                     downloadFile(
                       "foundry-import-template.csv",
-                      "name,website\nExample business,https://example.com\n",
+                      "name,website\nExample business,example.com\n",
                       "text/csv",
                     )
                   }
@@ -256,7 +258,7 @@ export default function AuditQueue({
                       <li key={b.website}>
                         <Check size={14} />
                         <strong>{b.name}</strong>
-                        <span>{b.website}</span>
+                        <span>{websiteLabel(b.website!)}</span>
                       </li>
                     ))}
                   </ul>
@@ -408,7 +410,7 @@ export default function AuditQueue({
                       />
                       <span>
                         {b.name}
-                        <small>{url}</small>
+                        <small>{websiteLabel(url)}</small>
                       </span>
                     </label>
                     <button

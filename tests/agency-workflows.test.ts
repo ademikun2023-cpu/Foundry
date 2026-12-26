@@ -14,7 +14,7 @@ const a = "11111111-1111-4111-8111-111111111111",
 test("CSV import accepts quoted names, removes duplicate URLs and rejects oversized batches", () => {
   assert.deepEqual(
     importProspects(
-      'name,website\r\n"Smith, Plumbing",https://example.com\r\nDuplicate,https://example.com/',
+      'name,website\r\n"Smith, Plumbing",example.com\r\nDuplicate,https://example.com/',
     ),
     [{ name: "Smith, Plumbing", website: "https://example.com/" }],
   );
@@ -34,7 +34,7 @@ test("CSV import accepts quoted names, removes duplicate URLs and rejects oversi
   );
   assert.throws(
     () => importProspects("https://user:password@example.com"),
-    /public HTTP/,
+    /public domain/,
   );
 });
 test("shared report snapshots exclude private data and escape branding", () => {
@@ -88,13 +88,18 @@ test("follow-up reminders exclude future dates and closed prospects", () => {
     ),
   );
 });
-test("NGN prices must be explicitly configured, never guessed from USD", () => {
+test("NGN prices must be explicitly configured, never guessed from USD", (t) => {
+  const original = process.env.PAYSTACK_PRICE_NGN_STARTER_MONTHLY;
+  t.after(() => {
+    if (original === undefined) delete process.env.PAYSTACK_PRICE_NGN_STARTER_MONTHLY;
+    else process.env.PAYSTACK_PRICE_NGN_STARTER_MONTHLY = original;
+  });
+  delete process.env.PAYSTACK_PRICE_NGN_STARTER_MONTHLY;
   assert.equal(billingAmount("starter", "monthly", "NGN"), null);
   process.env.PAYSTACK_PRICE_NGN_STARTER_MONTHLY = "5000000";
   assert.equal(billingAmount("starter", "monthly", "NGN"), 5000000);
   process.env.PAYSTACK_PRICE_NGN_STARTER_MONTHLY = "50.50";
   assert.equal(billingAmount("starter", "monthly", "NGN"), null);
-  delete process.env.PAYSTACK_PRICE_NGN_STARTER_MONTHLY;
 });
 test("agency database ownership, atomic job quotas, leases and NGN verification", async () => {
   const db = new PGlite();

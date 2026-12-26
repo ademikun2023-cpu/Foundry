@@ -38,7 +38,7 @@ export async function fetchPublicHtml(
   input: string,
   redirects = 0,
   deadline = Date.now() + 14000,
-): Promise<{ html: string; url: string }> {
+): Promise<{ html: string; url: string; fallbackUrl?: string }> {
   if (redirects > 4 || Date.now() >= deadline)
     throw new Error("Website request timed out or redirected too many times.");
   const url = parsePublicUrl(input);
@@ -55,7 +55,7 @@ export async function fetchPublicHtml(
   ]).finally(() => clearTimeout(timer));
   if (!addresses.length || addresses.some((a) => !isPublicAddress(a.address)))
     throw new Error("Website resolves to a private or reserved network.");
-  const result = await new Promise<{ html?: string; redirect?: string }>(
+  const result = await new Promise<{ html?: string; redirect?: string; retryHttp?: true }>(
     (resolve, reject) => {
       const transport = url.protocol === "https:" ? https : http;
       const req = transport.get(
@@ -80,7 +80,7 @@ export async function fetchPublicHtml(
             res.headers.location
           ) {
             res.destroy();
-            resolve({ redirect: new URL(res.headers.location, url).href });
+            resolve({ redirect: res.headers.location });
             return;
           }
           if (!res.statusCode || res.statusCode >= 400) {
@@ -116,10 +116,38 @@ export async function fetchPublicHtml(
         Math.max(1, deadline - Date.now()),
       );
       req.on("close", () => clearTimeout(timeout));
-      req.on("error", reject);
+      // Only retry the initial, public homepage when HTTPS cannot connect.
+      // Never resend a path/query, a failed redirect or a certificate error.
+      const tryHttp = redirects === 0 && url.protocol === "https:" &&
+        !url.port && url.href === url.origin + "/";
+      let connected = req.reusedSocket;
+      if (tryHttp) {
+        req.once("socket", (socket) => {
+          if (req.reusedSocket) return;
+          const handshake = setTimeout(() => {
+            req.destroy(Object.assign(new Error("HTTPS connection timed out."), { code: "ETIMEDOUT" }));
+          }, 7000);
+          socket.once("secureConnect", () => {
+            connected = true;
+            clearTimeout(handshake);
+          });
+          req.once("close", () => clearTimeout(handshake));
+        });
+      }
+      req.on("error", (error: NodeJS.ErrnoException) => {
+        if (tryHttp && !connected && [
+          "ECONNREFUSED", "ECONNRESET", "ETIMEDOUT", "ERR_SSL_WRONG_VERSION_NUMBER",
+        ].includes(error.code || "")) resolve({ retryHttp: true });
+        else reject(error);
+      });
     },
   );
+  if (result.retryHttp) {
+    url.protocol = "http:";
+    const page = await fetchPublicHtml(url.href, redirects + 1, deadline);
+    return { ...page, fallbackUrl: url.href };
+  }
   if (result.redirect)
-    return fetchPublicHtml(result.redirect, redirects + 1, deadline);
+    return fetchPublicHtml(new URL(result.redirect, url).href, redirects + 1, deadline);
   return { html: result.html!, url: url.href };
 }

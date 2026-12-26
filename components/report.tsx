@@ -218,7 +218,9 @@ export default function Report({
                 audit.metrics.booking === "unknown") && (
                 <div className="retry-checks no-print">
                   <span>
-                    Some checks are unavailable. Saved findings are preserved.
+                    {audit.metrics.performance === null &&
+                      audit.warnings.find((warning) => warning.startsWith("PageSpeed")) ||
+                      "Some checks are unavailable. Saved findings are preserved."}
                   </span>
                   <button
                     className="btn small"

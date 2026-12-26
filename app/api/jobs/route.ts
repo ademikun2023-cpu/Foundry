@@ -9,6 +9,7 @@ import {
   route,
 } from "@/lib/server";
 import { parsePublicUrl } from "@/lib/safe-fetch";
+import { websiteSchema } from "@/lib/validation";
 import { processAuditJobs } from "@/lib/jobs";
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -43,7 +44,7 @@ export async function POST(req: Request) {
             .array(
               z.object({
                 name: z.string().trim().min(2).max(180),
-                website: z.string().url().max(2048),
+                website: websiteSchema,
               }),
             )
             .min(1)
@@ -60,7 +61,7 @@ export async function POST(req: Request) {
         } catch {
           throw new ApiError(
             400,
-            "Use a public HTTP or HTTPS website on a standard port.",
+            "Use a public domain like example.com.",
           );
         }
       }

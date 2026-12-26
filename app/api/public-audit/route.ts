@@ -3,19 +3,18 @@ import { z } from "zod";
 import { ApiError, adminDb, authenticate, json, quota, readBody, route } from "@/lib/server";
 import { parsePublicUrl, fetchPublicHtml } from "@/lib/safe-fetch";
 import { inspectHtml } from "@/lib/audit";
+import { websiteSchema } from "@/lib/validation";
 export const maxDuration = 25;
 export async function POST(req: Request) {
   return route(req, async () => {
     const { website } = await readBody(
       req,
-      z.object({ website: z.string().trim().min(3).max(2048) }),
+      z.object({ website: websiteSchema }),
       4096,
     );
     let url: URL;
     try {
-      url = parsePublicUrl(
-        /^https?:\/\//i.test(website) ? website : "https://" + website,
-      );
+      url = parsePublicUrl(website);
     } catch {
       throw new ApiError(400, "Enter a public website, like example.com.");
     }
@@ -49,7 +48,7 @@ export async function POST(req: Request) {
         home.url,
       );
       return json({
-        website: url.origin,
+        website: home.fallbackUrl || url.origin,
         checkedHost: new URL(home.url).hostname,
         https,
         mobileViewport,

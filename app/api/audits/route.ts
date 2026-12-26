@@ -67,7 +67,7 @@ export async function POST(req: Request) {
       } catch {
         throw new ApiError(
           400,
-          "Enter a public HTTP or HTTPS website on a standard port.",
+          "Enter a public domain like example.com.",
         );
       }
     }

@@ -47,11 +47,14 @@ export default function PublicCheck() {
         }}
       >
         <input
-          aria-label="Website to check"
-          placeholder="yourwebsite.com"
+          aria-label="Website domain to check"
+          name="website"
+          placeholder="example.com"
           type="text"
           inputMode="url"
           autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
           required
           maxLength={2048}
           value={site}

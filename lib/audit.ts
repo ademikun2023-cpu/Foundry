@@ -109,6 +109,8 @@ export function inspectHtml(html: string, url: string) {
     https: new URL(url).protocol === "https:",
   };
 }
+class PageSpeedFailure extends Error {}
+
 async function pageSpeed(url: string) {
   const endpoint = new URL(
     "https://www.googleapis.com/pagespeedonline/v5/runPagespeed",
@@ -122,14 +124,18 @@ async function pageSpeed(url: string) {
     signal: AbortSignal.timeout(38000),
     cache: "no-store",
   });
-  if (!res.ok) throw new Error("PageSpeed unavailable");
+  if (res.status === 429)
+    throw new PageSpeedFailure("PageSpeed reached a request limit. Try again later.");
+  if (res.status === 401 || res.status === 403)
+    throw new PageSpeedFailure("PageSpeed denied the measurement request.");
+  if (!res.ok)
+    throw new PageSpeedFailure("PageSpeed could not complete the mobile test.");
   const data = await res.json();
   const lh = data.lighthouseResult;
-  if (
-    lh?.runtimeError ||
-    typeof lh?.categories?.performance?.score !== "number"
-  )
-    throw new Error("PageSpeed measurement missing");
+  if (lh?.runtimeError)
+    throw new PageSpeedFailure("PageSpeed could not finish testing this page.");
+  if (typeof lh?.categories?.performance?.score !== "number")
+    throw new PageSpeedFailure("PageSpeed returned no mobile score for this page.");
   return {
     performance: Math.round(lh.categories.performance.score * 100),
     lcpMs:
@@ -154,21 +160,26 @@ export async function runAudit(business: Business): Promise<Audit> {
   const warnings: string[] = [];
   const findings: Finding[] = [];
   if (business.website) {
-    const [html, speed] = await Promise.allSettled([
-      fetchPublicHtml(business.website),
-      pageSpeed(business.website),
-    ]);
-    if (html.status === "fulfilled")
-      Object.assign(metrics, inspectHtml(html.value.html, html.value.url));
-    else
+    const home = await fetchPublicHtml(business.website).catch(() => null);
+    const target = home?.fallbackUrl || business.website;
+    if (home) {
+      if (home.fallbackUrl) business = { ...business, website: target };
+      Object.assign(metrics, inspectHtml(home.html, home.url));
+    } else {
       warnings.push(
         "Homepage inspection was unavailable. Booking, HTTPS and viewport checks remain unknown.",
       );
-    if (speed.status === "fulfilled") Object.assign(metrics, speed.value);
-    else
-      warnings.push(
-        "PageSpeed did not return a usable mobile measurement. Speed is excluded from the score.",
-      );
+    }
+    try {
+      Object.assign(metrics, await pageSpeed(target));
+    } catch (error) {
+      const reason = error instanceof PageSpeedFailure
+        ? error.message
+        : error instanceof Error && error.name === "TimeoutError"
+          ? "PageSpeed timed out before returning a mobile score."
+          : "PageSpeed is temporarily unavailable.";
+      warnings.push(reason + " Speed is excluded from the score.");
+    }
   } else {
     findings.push({
       title: "No website supplied",

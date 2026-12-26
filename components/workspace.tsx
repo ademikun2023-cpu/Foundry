@@ -34,6 +34,7 @@ import {
   X,
 } from "lucide-react";
 import { authReturn } from "@/lib/auth-return";
+import { auditWebsite, websiteLabel } from "@/lib/website";
 import { api, logActivity, browserDb, csvCell, downloadFile } from "@/lib/client";
 import { demoAudits } from "@/lib/demo";
 import { templateOutreach } from "@/lib/outreach";
@@ -402,7 +403,7 @@ export default function Workspace() {
         localStorage.getItem("foundry.first-website") || "null",
       );
       if (pending?.website && Date.now() - pending.createdAt < 86400000) {
-        setWebsite(pending.website);
+        setWebsite(websiteLabel(pending.website));
         setBusinessName(pending.name || "");
         setDirect(true);
         setView("discover");
@@ -1001,7 +1002,7 @@ export default function Workspace() {
                     start={startAudit}
                     pick={(b) => {
                       setBusinessName(b.name);
-                      setWebsite(b.website || "");
+                      setWebsite(websiteLabel(b.website || ""));
                       startAudit();
                     }}
                   />
@@ -1115,8 +1116,8 @@ export default function Workspace() {
                         <div>
                           <h2>Already have a business in mind?</h2>
                           <p>
-                            Run a website audit. Review comparisons require a
-                            business search.
+                            Just enter the domain. We’ll check HTTPS automatically.
+                            Review comparisons require a business search.
                           </p>
                         </div>
                         <button
@@ -1131,26 +1132,19 @@ export default function Workspace() {
                         className="discovery-form"
                         onSubmit={(e) => {
                           e.preventDefault();
-                          const url = /^https?:\/\//i.test(website)
-                            ? website
-                            : `https://${website}`;
-                          let name = businessName.trim();
-                          try {
-                            name ||= new URL(url).hostname.replace(
-                              /^www\./,
-                              "",
-                            );
-                          } catch {
-                            setError("Enter a valid website address.");
+                          const url = auditWebsite(website);
+                          if (!url) {
+                            setError("Enter a public domain like example.com.");
                             return;
                           }
+                          const name = businessName.trim() || url.hostname.replace(/^www\./, "");
                           if (demo) {
                             try {
                               localStorage.setItem(
                                 "foundry.first-website",
                                 JSON.stringify({
                                   name,
-                                  website: url,
+                                  website: url.href,
                                   createdAt: Date.now(),
                                 }),
                               );
@@ -1158,7 +1152,7 @@ export default function Workspace() {
                             location.assign("/login?mode=signup");
                             return;
                           }
-                          auditBusiness({ name, website: url });
+                          auditBusiness({ name, website: url.href });
                         }}
                       >
                         <label>
@@ -1172,13 +1166,18 @@ export default function Workspace() {
                           />
                         </label>
                         <label>
-                          Website URL
+                          Website domain
                           <input
                             id="direct-website"
+                            name="website"
                             type="text"
                             inputMode="url"
+                            autoCapitalize="none"
+                            autoCorrect="off"
+                            spellCheck={false}
+                            maxLength={2048}
                             required
-                            placeholder="https://example.com"
+                            placeholder="example.com"
                             value={website}
                             onChange={(e) => setWebsite(e.target.value)}
                           />

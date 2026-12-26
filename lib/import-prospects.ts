@@ -1,4 +1,5 @@
 import type { Business } from "./types";
+import { auditWebsite } from "./website";
 export const previewOutcomes = [
   "file",
   "size",
@@ -74,26 +75,12 @@ export function inspectImport(text: string, limit: 5 | 500 = 500) {
         "website",
         `Row ${rowNumber}: a website is required.`,
       );
-    let url: URL;
-    try {
-      url = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`);
-    } catch {
+    const url = auditWebsite(raw);
+    if (!url)
       throw new ImportError(
         "website",
-        `Row ${rowNumber}: enter a valid website.`,
+        `Row ${rowNumber}: enter a public domain like example.com.`,
       );
-    }
-    if (
-      !["http:", "https:"].includes(url.protocol) ||
-      url.username ||
-      url.password ||
-      !url.hostname.includes(".")
-    )
-      throw new ImportError(
-        "website",
-        `Row ${rowNumber}: enter a public HTTP or HTTPS website.`,
-      );
-    url.hash = "";
     if (seen.has(url.href)) continue;
     seen.add(url.href);
     const name =
@@ -102,7 +89,7 @@ export function inspectImport(text: string, limit: 5 | 500 = 500) {
         : urlIndex < 0 && row.length > 1
           ? row[0]
           : "") || url.hostname.replace(/^www\./, "");
-    if (url.href.length > 2048 || name.length < 2)
+    if (name.length < 2)
       throw new ImportError(
         "website",
         `Row ${rowNumber}: check the business name and website length.`,
