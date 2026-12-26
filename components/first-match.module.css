@@ -1,0 +1,128 @@
+.welcome {
+  width: min(100%, 740px);
+  margin: clamp(8px, 3vh, 42px) auto 28px;
+  color: var(--ink);
+}
+.heading span,
+.welcome p,
+.choices button,
+.footer {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.heading span,
+.heading em {
+  color: var(--rose-dark);
+}
+.heading h1 {
+  font:
+    400 clamp(34px, 4.5vw, 55px)/1.08 Georgia,
+    serif;
+  letter-spacing: -0.045em;
+  margin: 13px 0 9px;
+}
+.welcome p {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: #72606a;
+  line-height: 1.5;
+}
+.heading p {
+  font-size: 15px;
+}
+.welcome form {
+  margin-top: 22px;
+  padding: clamp(18px, 3vw, 30px);
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  box-shadow: 0 10px 40px #5b1d3407;
+}
+.welcome fieldset {
+  border: 0;
+  margin: 0 0 23px;
+  padding: 0;
+  min-width: 0;
+}
+.welcome label,
+.welcome legend {
+  display: block;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0 0 10px;
+  padding: 0;
+}
+.welcome input {
+  font-size: 16px;
+  width: 100%;
+  margin-bottom: 10px;
+}
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.choices button {
+  font-size: 14px;
+  min-height: 41px;
+  padding: 8px 15px;
+  justify-content: center;
+  border-radius: 24px;
+  background: #fff;
+  border: 1px solid #e5dbe0;
+  color: #584452;
+  transition: background 0.16s;
+}
+.choices button:hover {
+  background: #fcf5f7;
+}
+.choices button[aria-pressed="true"] {
+  background: #fff2f5;
+  color: var(--rose-dark);
+  border-color: var(--rose);
+}
+.choices button[aria-pressed="true"] svg {
+  margin-left: -5px;
+}
+.footer {
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.footer :disabled {
+  opacity: 0.62;
+}
+@media (max-width: 560px) {
+  .welcome form {
+    padding: 16px;
+    margin-top: 16px;
+  }
+  .welcome fieldset {
+    margin-bottom: 18px;
+  }
+  .choices {
+    gap: 6px;
+  }
+  .choices button {
+    min-height: 40px;
+    padding: 7px 10px;
+    font-size: 13px;
+    gap: 4px;
+  }
+  .choices button[aria-pressed="true"] svg {
+    display: none;
+  }
+  .footer {
+    justify-content: center;
+    gap: 8px;
+  }
+  .footer button {
+    width: 100%;
+    min-height: 40px;
+  }
+  .welcome form > p {
+    justify-content: center;
+  }
+}

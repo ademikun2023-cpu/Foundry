@@ -1,4 +1,9 @@
 {
-  "cleanUrls": true,
-  "trailingSlash": false
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "crons": [
+    { "path": "/api/cron/watch", "schedule": "0 5 * * *" },
+    { "path": "/api/cron/reminders", "schedule": "0 7 * * *" }
+  ],
+  "functions": { "app/api/audits/route.ts": { "maxDuration": 60 } }
 }
