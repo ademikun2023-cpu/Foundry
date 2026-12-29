@@ -111,9 +111,7 @@
 .pipeline-value strong,
 .week-stats strong {
   display: block;
-  font:
-    normal 30px/1.15 Georgia,
-    serif;
+  font: 720 30px/1.15 "Satoshi", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   letter-spacing: -0.045em;
   margin-top: 7px;
 }
@@ -215,3 +213,19 @@
 .automation-usage > div { flex: 1 1 300px; }
 .automation-usage p { margin: 4px 0 0; color: #66585f; font-size: 13px; line-height: 1.5; }
 #plans { scroll-margin-top: 80px; }
+@media (max-width: 760px) {
+  .daily-actions {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    width: 100%;
+    margin-top: 18px;
+  }
+  .daily-actions .btn {
+    font-size: 13px;
+    padding-inline: 6px;
+    gap: 5px;
+  }
+}
+@media (max-width: 359px) {
+  .daily-actions { grid-template-columns: 1fr; }
+}

@@ -152,9 +152,7 @@
 }
 .hub-metrics strong {
   display: block;
-  font:
-    normal 46px/1 Georgia,
-    serif;
+  font: 720 46px/1 "Satoshi", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   margin: 18px 0 9px;
   letter-spacing: -0.055em;
 }
@@ -233,9 +231,7 @@
   align-items: center;
 }
 .setup h2 {
-  font:
-    normal 36px/1.08 Georgia,
-    serif;
+  font: 720 36px/1.08 "Satoshi", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   letter-spacing: -0.045em;
 }
 .setup-fields {
@@ -388,13 +384,6 @@
   }
 }
 @media (max-width: 365px) {
-  .quick-check form {
-    border-radius: 16px;
-    flex-direction: column;
-  }
-  .quick-check input {
-    text-align: center;
-  }
   .hub-metrics > button {
     padding: 12px;
   }

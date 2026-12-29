@@ -10,9 +10,7 @@ import {
   Layers3,
   LoaderCircle,
   Mail,
-  ShieldCheck,
-  Store,
-} from "lucide-react";
+} from "@/components/icons";
 import Image from "next/image";
 import GoogleLogin from "./google-login";
 import { loginIssue } from "@/lib/auth-return";
@@ -175,50 +173,29 @@ export default function Login() {
       </header>
       <div className="auth-layout">
         <aside className="auth-editorial">
-          <span className="eyebrow">GOOD RESEARCH. BETTER CONVERSATIONS.</span>
           <h2>
-            A fresh look.
+            Find your next client.
             <br />
-            <em>A new possibility.</em>
+            <em>Know what to pitch.</em>
           </h2>
-          <p>
-            Find the businesses you can help. Bring the evidence that makes your
-            first conversation count.
-          </p>
+          <p>Find a business, check its website and write a pitch that speaks to a specific problem.</p>
           <div className="auth-photo">
             <Image
-              src="/images/neighborhood-cafe.webp"
-              alt="A neighborhood café storefront"
-              width={1400}
-              height={933}
+              src="/images/street-corner.webp"
+              alt="A corner shop on a cobbled Paris street at sunset"
+              width={1300}
+              height={975}
               sizes="(max-width: 850px) 0px, 45vw"
             />
-            <div className="auth-photo-note">
-              <Store size={22} />
-              <span>
-                Real businesses.
-                <br />
-                <strong>Room to grow.</strong>
-              </span>
-            </div>
-          </div>
-          <div className="auth-benefits">
-            <span>
-              <Gauge size={17} /> Measured findings
-            </span>
-            <span>
-              <ShieldCheck size={17} /> Clear next steps
-            </span>
           </div>
         </aside>
         <div className="auth-card">
           <div className="auth-symbol">
             <Fingerprint size={29} />
           </div>
-          <span className="eyebrow">YOUR NEXT CLIENT STARTS HERE</span>
           <h1>
             {mode === "signup"
-              ? "Build a better pipeline."
+              ? "Create your account"
               : mode === "reset"
                 ? "Reset your password."
                 : mode === "password"
@@ -228,7 +205,9 @@ export default function Login() {
           <p>
             {mode === "signup"
               ? "Start with a free website audit. No card needed."
-              : "Evidence for the pitch. Clarity for the next step."}
+              : mode === "reset" ? "Enter the email address you used to sign up."
+              : mode === "password" ? "Use a new password for your Foundry account."
+              : "Sign in to your Foundry workspace."}
           </p>
           {!db && (
             <div className="notice">
@@ -356,7 +335,6 @@ export default function Login() {
           </div>
         </div>
       </div>
-      <p className="auth-foot">Find the opportunity. Bring the evidence.</p>
     </main>
   );
 }

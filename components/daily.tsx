@@ -8,7 +8,7 @@ import {
   History,
   Target,
   FileUp,
-} from "lucide-react";
+} from "@/components/icons";
 import type { Audit, AgencyProfile, Business } from "@/lib/types";
 import { dailySummary, revenue, type DailyData } from "@/lib/daily";
 

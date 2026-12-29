@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Check, Upload } from "lucide-react";
+import { Check, Upload } from "@/components/icons";
 import { api } from "@/lib/client";
 import type { AgencyProfile } from "@/lib/types";
 import { GoalFields } from "./daily";

@@ -1,5 +1,5 @@
 "use client";
-import { Mail } from "lucide-react";
+import { Mail } from "@/components/icons";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
 import s from "./reminders.module.css";

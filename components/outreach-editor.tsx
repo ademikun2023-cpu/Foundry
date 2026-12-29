@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { logActivity } from "@/lib/client";
-import { Copy, Mail, FileCheck2 } from "lucide-react";
+import { Copy, Mail, FileCheck2 } from "@/components/icons";
 import type {
   AgencyProfile,
   DraftOptions,

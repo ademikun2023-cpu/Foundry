@@ -13,7 +13,7 @@ import {
   Settings2,
   SlidersHorizontal,
   Target,
-} from "lucide-react";
+} from "@/components/icons";
 import { bySite, changes, timeline, snapshot } from "@/lib/toolkit";
 import type { AgencyProfile, Audit, Snapshot } from "@/lib/types";
 import { localDate } from "@/lib/agency";
@@ -131,7 +131,7 @@ export function Overview({
               : "Your prospects, reports and next conversations."}
           </p>
         </div>
-        <div className="button-row">
+        <div className="button-row daily-actions">
           <button className="btn" onClick={() => navigate("matches")}>
             <Target size={16} /> Company matches
           </button>

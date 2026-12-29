@@ -1,4 +1,9 @@
 # Photography
 
-`neighborhood-cafe.webp`: Benjamin Cheng, Unsplash. https://unsplash.com/photos/iEBZlElPSHo
-Downloaded from the Unsplash image endpoint, December 2026. Used as editorial local-business imagery, not as a customer endorsement or an audited business. Hero measurements are explicitly labeled illustrative and are unrelated to the photograph.
+Real photographs, sourced under the [Unsplash License](https://unsplash.com/license).
+They illustrate local businesses and neighbourhoods. The businesses and website data in the product walkthrough are fictional and unrelated to the photographs.
+
+- neighborhood-cafe.webp: [Benjamin Cheng](https://unsplash.com/photos/iEBZlElPSHo)
+- city-dusk.webp: [zero take](https://unsplash.com/photos/city-skyline-under-a-soft-pink-sky-HBI3truclMU)
+- neighbourhood.webp: [Joana guarda](https://unsplash.com/photos/a-charming-street-in-paris-with-a-cafe-68Dyj4iDxd4)
+- street-corner.webp: [Lens by Benji](https://unsplash.com/photos/cobblestone-street-in-paris-with-buildings-at-sunset-MJPRzG4Bqak)

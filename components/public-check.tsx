@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { api } from "@/lib/client";
-import { ArrowRight, Check, CircleHelp, LoaderCircle } from "lucide-react";
+import { ArrowRight, Check, CircleHelp, LoaderCircle } from "@/components/icons";
 type Preview = {
   website: string;
   checkedHost: string;

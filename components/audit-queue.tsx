@@ -6,7 +6,7 @@ import {
   FileUp,
   LoaderCircle,
   RefreshCw,
-} from "lucide-react";
+} from "@/components/icons";
 import { api, downloadFile } from "@/lib/client";
 import { websiteLabel } from "@/lib/website";
 import {

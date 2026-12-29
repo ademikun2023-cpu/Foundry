@@ -9,7 +9,7 @@ import {
   Printer,
   Trash2,
   X,
-} from "lucide-react";
+} from "@/components/icons";
 import ReportSharing from "./report-sharing";
 import OutreachEditor from "./outreach-editor";
 import ChoiceGroup from "./choice-group";

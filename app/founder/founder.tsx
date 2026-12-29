@@ -15,7 +15,7 @@ import {
   Link2,
   Eye,
   ArrowUpRight,
-} from "lucide-react";
+} from "@/components/icons";
 import Brand from "@/components/brand";
 import { browserDb } from "@/lib/client";
 import s from "./founder.module.css";

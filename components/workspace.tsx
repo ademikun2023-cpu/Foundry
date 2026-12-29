@@ -32,7 +32,7 @@ import {
   ShieldCheck,
   Sparkles,
   X,
-} from "lucide-react";
+} from "@/components/icons";
 import { authReturn } from "@/lib/auth-return";
 import { auditWebsite, websiteLabel } from "@/lib/website";
 import { api, logActivity, browserDb, csvCell, downloadFile } from "@/lib/client";
@@ -776,10 +776,9 @@ export default function Workspace() {
             <span className="sidebar-tip-icon">
               <Telescope size={19} />
             </span>
-            <strong>A sharper first conversation.</strong>
+            <strong>Have a website in mind?</strong>
             <p>
-              Lead with a finding. Back it with evidence. Make the next step
-              easy.
+              Enter its domain to check for speed and booking issues.
             </p>
             <button
               onClick={() => {

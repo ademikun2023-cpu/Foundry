@@ -7,6 +7,7 @@
 }
 body {
   font-size: 16px;
+  font-weight: 480;
 }
 button,
 input,
@@ -113,7 +114,7 @@ label {
 }
 .workspace-label div span {
   font-size: 11px;
-  color: #96818e;
+  color: #6f6069;
   line-height: 1.5;
 }
 .nav-label {
@@ -129,7 +130,7 @@ label {
   min-height: 48px;
   border-radius: 12px;
   padding: 13px 14px;
-  color: #85707e;
+  color: #655661;
   transition:
     color 0.2s,
     background 0.2s;
@@ -168,7 +169,6 @@ label {
   object-position: center 55%;
   display: block;
   margin: 0 -15px 17px;
-  filter: grayscale(0.6);
 }
 .sidebar-tip-icon {
   position: absolute;
@@ -191,7 +191,7 @@ label {
 .sidebar-tip p {
   font-size: 12px;
   line-height: 1.7;
-  color: #8f7886;
+  color: #655760;
   margin: 9px 0 15px;
 }
 .sidebar-tip button {
@@ -262,9 +262,8 @@ label {
   align-items: flex-end;
 }
 .workspace h1 {
-  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 740;
   font-size: clamp(34px, 3.6vw, 50px);
-  font-weight: 400;
   line-height: 1.13;
   letter-spacing: -1.8px;
   max-width: 700px;
@@ -272,11 +271,12 @@ label {
 }
 .workspace h1 em {
   color: var(--rose-dark);
-  font-weight: 400;
+  font-weight: inherit;
+  font-style: normal;
 }
 .page-heading p {
   font-size: 15px;
-  color: #897280;
+  color: #675961;
   max-width: 650px;
   line-height: 1.7;
 }
@@ -580,7 +580,7 @@ label {
   font-size: 13px;
 }
 .plan-price {
-  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 740;
   font-size: 36px !important;
   letter-spacing: -1px;
 }
@@ -625,7 +625,7 @@ label {
   font-size: 13px;
 }
 .empty-state h3 {
-  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 740;
   font-size: 27px;
   font-weight: 400;
 }
@@ -654,8 +654,7 @@ label {
   background: #fcf7fa;
 }
 .report-header h2 {
-  font-family: Georgia, "Times New Roman", serif;
-  font-weight: 400;
+  font-weight: 740;
   font-size: 38px;
   letter-spacing: -1.2px;
   line-height: 1.1;
@@ -672,8 +671,7 @@ label {
   padding: 18px !important;
 }
 .report-score strong {
-  font-family: Georgia, "Times New Roman", serif;
-  font-weight: 400;
+  font-weight: 740;
   font-size: 45px;
 }
 .report-score span {
@@ -828,9 +826,8 @@ label {
   font-size: 12px;
 }
 .onboarding-card h2 {
-  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 740;
   font-size: 30px;
-  font-weight: 400;
   line-height: 1.2;
   letter-spacing: -0.7px;
 }
@@ -855,15 +852,15 @@ label {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 105px;
+  height: 80px;
 }
 .auth-topbar .text-link {
   font-size: 13px;
-  color: #88717f;
+  color: #684e5d;
 }
 .auth-layout {
   max-width: 1160px;
-  margin: 20px auto 40px;
+  margin: 10px auto 32px;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 100px;
@@ -873,27 +870,27 @@ label {
   padding: 16px 0;
 }
 .auth-editorial h2 {
-  font-family: Georgia, "Times New Roman", serif;
-  font-weight: 400;
-  font-size: 55px;
+  font-weight: 740;
+  font-size: 52px;
   line-height: 1.06;
   letter-spacing: -2px;
   margin: 23px 0;
 }
 .auth-editorial h2 em {
-  font-weight: 400;
+  font-weight: inherit;
+  font-style: normal;
   color: var(--rose-dark);
 }
 .auth-editorial > p {
   font-size: 15px;
   line-height: 1.8;
   max-width: 410px;
-  color: #927788;
+  color: #645761;
 }
 .auth-photo {
   position: relative;
-  border-radius: 140px 140px 18px 18px;
-  height: 290px;
+  border-radius: 26px;
+  height: 365px;
   overflow: hidden;
   margin-top: 30px;
 }
@@ -902,39 +899,6 @@ label {
   height: 100%;
   object-fit: cover;
   object-position: center 65%;
-  filter: grayscale(0.8);
-}
-.auth-photo-note {
-  position: absolute;
-  bottom: 18px;
-  left: 20px;
-  right: 20px;
-  padding: 16px 20px;
-  display: flex;
-  align-items: center;
-  gap: 15px;
-  background: #ffffffed;
-  border: 1px solid #ffffff80;
-  backdrop-filter: blur(12px);
-  border-radius: 12px;
-  font-size: 13px;
-  line-height: 1.55;
-}
-.auth-photo-note svg {
-  color: var(--rose-dark);
-}
-.auth-benefits {
-  display: flex;
-  gap: 24px;
-  margin-top: 21px;
-  flex-wrap: wrap;
-  color: #a0788d;
-  font-size: 12px;
-}
-.auth-benefits span {
-  display: flex;
-  gap: 8px;
-  align-items: center;
 }
 .auth-card {
   max-width: 450px;
@@ -957,8 +921,7 @@ label {
   margin-bottom: 25px;
 }
 .auth-card h1 {
-  font-family: Georgia, "Times New Roman", serif;
-  font-weight: 400;
+  font-weight: 740;
   font-size: 43px;
   letter-spacing: -1.5px;
   margin: 15px 0;
@@ -966,7 +929,7 @@ label {
 .auth-card > p {
   font-size: 15px;
   line-height: 1.75;
-  color: #967b8c;
+  color: #665861;
   margin-bottom: 30px;
 }
 .auth-card .eyebrow {

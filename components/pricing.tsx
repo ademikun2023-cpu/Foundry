@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import type { Currency } from "@/lib/billing-catalog";
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight, Check } from "@/components/icons";
 import ChoiceGroup from "./choice-group";
 import {
   PLANS,

@@ -11,7 +11,7 @@ import {
   ScanLine,
   Search,
   Target,
-} from "lucide-react";
+} from "@/components/icons";
 import { api, logActivity } from "@/lib/client";
 import type { AgencyProfile, Audit, Business, Outreach } from "@/lib/types";
 import {

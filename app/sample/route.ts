@@ -1,7 +1,11 @@
 import { demoAudits } from "@/lib/demo";
 import { reportHtml } from "@/lib/report";
 export function GET() {
-  return new Response(reportHtml(demoAudits()[0], "Your agency"), {
+  const html = reportHtml(demoAudits()[0], "Your agency").replace(
+    "<body>",
+    '<body><nav aria-label="Sample report"><a href="/">Foundry.</a><a href="/dashboard?sample=1">Open demo ↗</a></nav>',
+  );
+  return new Response(html, {
     headers: {
       "Content-Type": "text/html; charset=utf-8",
       "X-Robots-Tag": "noindex",

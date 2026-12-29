@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Copy, Link2 } from "lucide-react";
+import { Copy, Link2 } from "@/components/icons";
 import { api } from "@/lib/client";
 type Share = {
   path: string;

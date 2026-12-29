@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowRight, Check, MapPin, Target } from "lucide-react";
+import { ArrowRight, Check, MapPin, Target } from "@/components/icons";
 import { api, logActivity } from "@/lib/client";
 import { markets } from "@/lib/matches";
 import { industries } from "@/lib/service-fit";
