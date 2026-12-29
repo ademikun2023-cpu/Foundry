@@ -1,0 +1,62 @@
+.card {
+  padding: 22px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+.card h2,
+.card label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-direction: row;
+}
+.card h2 {
+  font-size: 18px;
+  margin: 0;
+}
+.card h2 svg {
+  color: var(--rose-dark);
+}
+.card p {
+  color: #685761;
+  font-size: 14px;
+  line-height: 1.55;
+  margin: 9px 0 0;
+}
+.card label {
+  font-size: 15px;
+  color: var(--ink);
+  cursor: pointer;
+  min-height: 44px;
+  margin-top: 10px;
+}
+.card input {
+  appearance: none;
+  cursor: pointer;
+  margin: 0;
+  width: 44px;
+  height: 26px;
+  border: none;
+  background: #877b83;
+  border-radius: 30px;
+  padding: 3px;
+}
+.card input:checked {
+  background: var(--rose-dark);
+}
+.card input::before {
+  content: "";
+  display: block;
+  background: white;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  transition: transform 0.16s;
+}
+.card input:checked::before {
+  transform: translateX(18px);
+}
+.card input:disabled {
+  opacity: 0.6;
+}
